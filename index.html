@@ -1653,6 +1653,62 @@
         }
       }
 
+      // 0B. Offline Simple & Compound Interest Solver (e.g. "A = 20000 R = 5% per anum T = 3y P = ?" or "P=10000 R=8% T=3 CI=?")
+      const hasR = /\bR\s*=\s*[+-]?\d/i.test(norm);
+      const hasT = /\bT\s*=\s*[+-]?\d/i.test(norm);
+      const hasAorP = /\b(?:A|P)\s*=\s*[+-]?\d/i.test(norm);
+      if (hasR && hasT && hasAorP) {
+        const isTeach = state.explainMode === 'teach';
+        const isFull = state.explainMode === 'full' || isTeach;
+        const getVal = (k) => {
+          const m = norm.match(new RegExp(`\\b${k}\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?)`, 'i'));
+          return m ? parseFloat(m[1]) : null;
+        };
+        const A = getVal('A'), P = getVal('P'), R = getVal('R'), T = getVal('T');
+        const isSIOnly = /\bSI\b/i.test(norm) && !/\bCI\b/i.test(norm);
+
+        if (A !== null && R !== null && T !== null && P === null) {
+          const factor = Math.pow(1 + R / 100, T);
+          const pCI = A / factor;
+          const ci = A - pCI;
+          const pSI = A / (1 + (R * T) / 100);
+          const steps = [];
+          if (isTeach) {
+            steps.push(t('👨‍🏫 Teacher: When final Amount (A), Rate (R), and Time (T) are given, we work backwards from A = P(1 + R/100)^T to find Principal (P).', '👨‍🏫 टीचर: जब मिश्रधन (A), दर (R), और समय (T) दिया हो, तो मूलधन (P) निकालने के लिए A = P(1 + R/100)^T सूत्र का उपयोग करते हैं।'));
+          }
+          if (isFull) {
+            steps.push(t(`Given: Amount (A) = ${formatNum(A)}, Rate (R) = ${formatNum(R)}% p.a., Time (T) = ${formatNum(T)} years`, `दिया है: मिश्रधन (A) = ${formatNum(A)}, दर (R) = ${formatNum(R)}%, समय (T) = ${formatNum(T)} वर्ष`));
+          }
+          steps.push(t(`Compound Interest formula: A = P × (1 + R/100)^T`, `चक्रवृद्धि ब्याज सूत्र: A = P × (1 + R/100)^T`));
+          steps.push(t(`Substitute: ${formatNum(A)} = P × (1 + ${formatNum(R)}/100)^${formatNum(T)} = P × ${formatNum(Number(factor.toFixed(6)))}`, `मान रखने पर: ${formatNum(A)} = P × ${formatNum(Number(factor.toFixed(6)))}`));
+          steps.push(t(`Principal (P) = ${formatNum(A)} / ${formatNum(Number(factor.toFixed(6)))} = ${formatNum(Number(pCI.toFixed(2)))} (CI = ${formatNum(Number(ci.toFixed(2)))})`, `मूलधन (P) = ${formatNum(Number(pCI.toFixed(2)))} (चक्रवृद्धि ब्याज = ${formatNum(Number(ci.toFixed(2)))})`));
+          steps.push(t(`Note (if Simple Interest): P = ${formatNum(A)} / (1 + ${formatNum(R)}×${formatNum(T)}/100) = ${formatNum(Number(pSI.toFixed(2)))}`, `नोट (यदि साधारण ब्याज हो): P = ${formatNum(Number(pSI.toFixed(2)))}`));
+          const ans = `P = ${formatNum(Number(pCI.toFixed(2)))} (CI)`;
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${ans}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, ans);
+          return;
+        }
+
+        if (P !== null && R !== null && T !== null) {
+          const factor = Math.pow(1 + R / 100, T);
+          const aCI = P * factor;
+          const ci = aCI - P;
+          const si = (P * R * T) / 100;
+          const steps = [
+            t(`Given: P = ${formatNum(P)}, R = ${formatNum(R)}%, T = ${formatNum(T)} years`, `दिया है: P = ${formatNum(P)}, R = ${formatNum(R)}%, T = ${formatNum(T)} वर्ष`),
+            t(`Compound Amount A = P(1 + R/100)^T = ${formatNum(P)} × ${formatNum(Number(factor.toFixed(6)))} = ${formatNum(Number(aCI.toFixed(2)))}`, `चक्रवृद्धि मिश्रधन A = ${formatNum(Number(aCI.toFixed(2)))}`),
+            t(`Compound Interest (CI) = A - P = ${formatNum(Number(ci.toFixed(2)))}`, `चक्रवृद्धि ब्याज (CI) = ${formatNum(Number(ci.toFixed(2)))}`),
+            t(`Simple Interest (SI) = (P × R × T)/100 = ${formatNum(Number(si.toFixed(2)))} (Amount = ${formatNum(Number((P + si).toFixed(2)))})`, `साधारण ब्याज (SI) = ${formatNum(Number(si.toFixed(2)))}`)
+          ];
+          const ans = isSIOnly ? `SI = ${formatNum(Number(si.toFixed(2)))}` : `CI = ${formatNum(Number(ci.toFixed(2)))}, A = ${formatNum(Number(aCI.toFixed(2)))}`;
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${ans}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, ans);
+          return;
+        }
+      }
+
       // 1. Check Percentage ("15% of 240")
       const pctMatch = norm.match(/^(-?\d+(?:\.\d+)?)\s*%\s*(?:of|ka|का)\s*(-?\d+(?:\.\d+)?)$/i);
       if (pctMatch) {
