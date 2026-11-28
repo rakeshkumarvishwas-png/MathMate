@@ -635,6 +635,7 @@
             </div>
             <span id="graphRangeLabel" class="text-[11px] font-mono-math text-[var(--text-muted)]">x: [-10, 10]</span>
           </div>
+          <div id="graphFeaturesLabel" class="text-[11px] font-mono-math text-indigo-600 dark:text-indigo-400 font-semibold"></div>
         </div>
       </section>
 
@@ -880,6 +881,33 @@
             <input id="matD" type="number" step="any" value="6" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
           </div>
           <div id="matOutput" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-xs font-mono-math space-y-1"></div>
+        </div>
+
+        <!-- Class 12 / JEE: 3x3 Matrix Determinant & 3-Variable (x, y, z) System -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">🧮 Class 12 / JEE: 3×3 Determinant &amp; (x, y, z) System</h2>
+          <p class="text-[11px] text-[var(--text-muted)]">Enter a·x + b·y + c·z = d for 3 equations (first 3 columns form the 3×3 matrix)</p>
+          <div class="space-y-1.5 font-mono-math text-xs">
+            <div class="grid grid-cols-4 gap-1.5">
+              <input id="m3_00" type="number" step="any" value="1" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_01" type="number" step="any" value="1" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_02" type="number" step="any" value="1" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_03" type="number" step="any" value="6" class="px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-center font-semibold" />
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <input id="m3_10" type="number" step="any" value="2" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_11" type="number" step="any" value="-1" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_12" type="number" step="any" value="1" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_13" type="number" step="any" value="3" class="px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-center font-semibold" />
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <input id="m3_20" type="number" step="any" value="1" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_21" type="number" step="any" value="2" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_22" type="number" step="any" value="-1" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-center font-semibold" />
+              <input id="m3_23" type="number" step="any" value="2" class="px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-center font-semibold" />
+            </div>
+          </div>
+          <div id="mat3Output" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-mono-math space-y-1"></div>
         </div>
       </section>
 
@@ -2714,6 +2742,76 @@
       }
       ctx.stroke();
 
+      // Smart Roots (x-intercepts) & Turning Points / Vertex Detection
+      const roots = [];
+      const extrema = [];
+      const nScan = 240;
+      let prevX = xMin, prevY = null, prevSlope = null;
+      for (let i = 0; i <= nScan; i++) {
+        const cx = xMin + (i / nScan) * (xMax - xMin);
+        let cy;
+        try { cy = compiledGraphFn.eval(cx); } catch (e) { cy = NaN; }
+        if (Number.isFinite(cy) && Number.isFinite(prevY)) {
+          // Root check (sign change or near zero)
+          if ((prevY < 0 && cy > 0) || (prevY > 0 && cy < 0) || Math.abs(cy) < 1e-6) {
+            let lo = prevX, hi = cx, flo = prevY;
+            for (let b = 0; b < 14; b++) {
+              const mid = (lo + hi) / 2;
+              let fmid;
+              try { fmid = compiledGraphFn.eval(mid); } catch (e) { break; }
+              if (!Number.isFinite(fmid)) break;
+              if ((flo <= 0 && fmid <= 0) || (flo >= 0 && fmid >= 0)) { lo = mid; flo = fmid; }
+              else { hi = mid; }
+            }
+            const rx = (lo + hi) / 2;
+            if (Math.abs(compiledGraphFn.eval(rx)) < 0.5 && !roots.some((r) => Math.abs(r - rx) < (xMax - xMin) * 0.03)) {
+              roots.push(rx);
+            }
+          }
+          const slope = cy - prevY;
+          if (prevSlope !== null && ((prevSlope < 0 && slope > 0) || (prevSlope > 0 && slope < 0))) {
+            const ex = prevX;
+            const ey = prevY;
+            if (Math.abs(ey) < (yMax - yMin) * 2 && !extrema.some((pt) => Math.abs(pt.x - ex) < (xMax - xMin) * 0.04)) {
+              extrema.push({ x: ex, y: ey });
+            }
+          }
+          prevSlope = slope;
+        } else {
+          prevSlope = null;
+        }
+        prevX = cx;
+        prevY = cy;
+      }
+
+      // Draw Roots (Red dots on x-axis)
+      ctx.font = 'bold 10px monospace';
+      roots.slice(0, 5).forEach((rx) => {
+        const px = toPxX(rx), py = toPxY(0);
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillText(`(${formatNum(Number(rx.toFixed(2)))}, 0)`, px + 6, py - 6);
+      });
+
+      // Draw Vertex / Turning Points (Amber dots)
+      extrema.slice(0, 4).forEach((pt) => {
+        const px = toPxX(pt.x), py = toPxY(pt.y);
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillText(`(${formatNum(Number(pt.x.toFixed(2)))}, ${formatNum(Number(pt.y.toFixed(2)))})`, px + 6, py + 12);
+      });
+
+      const featLbl = document.getElementById('graphFeaturesLabel');
+      if (featLbl) {
+        const rTxt = roots.length ? roots.slice(0, 4).map((r) => formatNum(Number(r.toFixed(2)))).join(', ') : 'None in view';
+        const vTxt = extrema.length ? extrema.slice(0, 2).map((p) => `(${formatNum(Number(p.x.toFixed(2)))}, ${formatNum(Number(p.y.toFixed(2)))})`).join(', ') : 'None';
+        featLbl.textContent = `Roots (x-int): ${rTxt}  |  Vertex/Extrema: ${vTxt}`;
+      }
+
       if (state.tracePoint) {
         const { x, y } = state.tracePoint;
         if (Number.isFinite(y)) {
@@ -3605,6 +3703,50 @@
     document.getElementById('historyExportBtn').addEventListener('click', downloadRevisionNotes);
 
     updateStats();
+    // 3x3 Matrix Determinant & 3-Variable (x, y, z) Cramer's Rule Solver
+    function det3(m) {
+      return (
+        m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+        m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+        m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+      );
+    }
+
+    function updateMatrix3() {
+      const g = (r, c) => parseFloat(document.getElementById(`m3_${r}${c}`).value) || 0;
+      const A = [
+        [g(0, 0), g(0, 1), g(0, 2)],
+        [g(1, 0), g(1, 1), g(1, 2)],
+        [g(2, 0), g(2, 1), g(2, 2)]
+      ];
+      const dVec = [g(0, 3), g(1, 3), g(2, 3)];
+      const D = det3(A);
+      const Dx = det3([[dVec[0], A[0][1], A[0][2]], [dVec[1], A[1][1], A[1][2]], [dVec[2], A[2][1], A[2][2]]]);
+      const Dy = det3([[A[0][0], dVec[0], A[0][2]], [A[1][0], dVec[1], A[1][2]], [A[2][0], dVec[2], A[2][2]]]);
+      const Dz = det3([[A[0][0], A[0][1], dVec[0]], [A[1][0], A[1][1], dVec[1]], [A[2][0], A[2][1], dVec[2]]]);
+
+      const out = document.getElementById('mat3Output');
+      if (Math.abs(D) < 1e-12) {
+        out.innerHTML = `
+          <div>Determinant Δ = <strong>0</strong></div>
+          <div>Δₓ = ${formatNum(Dx)}, Δᵧ = ${formatNum(Dy)}, Δ_z = ${formatNum(Dz)}</div>
+          <div>${(Dx === 0 && Dy === 0 && Dz === 0) ? 'Infinite solutions (Dependent)' : 'No unique solution'}</div>
+        `;
+      } else {
+        const x = Dx / D, y = Dy / D, z = Dz / D;
+        out.innerHTML = `
+          <div>Determinant Δ = <strong>${formatNum(D)}</strong></div>
+          <div>Δₓ = ${formatNum(Dx)}, Δᵧ = ${formatNum(Dy)}, Δ_z = ${formatNum(Dz)}</div>
+          <div>Solution: <strong>x = ${formatNum(Number(x.toFixed(3)))}, y = ${formatNum(Number(y.toFixed(3)))}, z = ${formatNum(Number(z.toFixed(3)))}</strong></div>
+        `;
+      }
+    }
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        document.getElementById(`m3_${r}${c}`).addEventListener('input', updateMatrix3);
+      }
+    }
+    updateMatrix3();
     updateSICI();
     updatePL();
     updateMatrix();
