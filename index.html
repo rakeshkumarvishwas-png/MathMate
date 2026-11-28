@@ -824,6 +824,16 @@
           <div id="vecOutput" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-xs font-mono-math space-y-1"></div>
         </div>
 
+                <!-- Statistics Calculator (Mean, Median, Mode, Variance, Std Dev) -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">📈 Statistics Calculator (Mean, Median, Mode, SD)</h2>
+          <div>
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Data values (comma or space separated)</label>
+            <input id="statsInput" type="text" value="10, 15, 20, 20, 25, 30" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div id="statsOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/60 text-xs font-mono-math space-y-1"></div>
+        </div>
+
                 <!-- Simple & Compound Interest Calculator -->
         <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">💰 Simple &amp; Compound Interest (SI / CI)</h2>
@@ -913,9 +923,12 @@
 
         <!-- Saved Bookmarks -->
         <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold">⭐ Saved Questions (Bookmarks)</h2>
-            <button id="clearBookmarksBtn" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-semibold">Clear</button>
+            <div class="flex items-center gap-1.5">
+              <button id="exportNotesBtn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200/70">📥 Export .txt</button>
+              <button id="clearBookmarksBtn" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-semibold">Clear</button>
+            </div>
           </div>
           <div id="bookmarksList" class="space-y-2 text-xs"></div>
         </div>
@@ -959,6 +972,7 @@
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">Calculation History</h3>
           <div class="flex items-center gap-2">
+            <button id="historyExportBtn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold">📥 Export .txt</button>
             <button id="historyClearBtn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-semibold">Clear All</button>
             <button id="historyCloseBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
           </div>
@@ -3507,6 +3521,90 @@
 
     updateCoordGeo();
     updateVectors();
+    // Statistics Calculator (Mean, Median, Mode, Variance, Std Dev)
+    function updateStats() {
+      const nums = document.getElementById('statsInput').value
+        .split(/[,\s]+/)
+        .map(Number)
+        .filter((x) => !Number.isNaN(x));
+      const out = document.getElementById('statsOutput');
+      if (nums.length === 0) {
+        out.innerHTML = '<div>Enter numbers separated by commas or spaces.</div>';
+        return;
+      }
+      const sorted = [...nums].sort((a, b) => a - b);
+      const n = sorted.length;
+      const sum = sorted.reduce((a, b) => a + b, 0);
+      const mean = sum / n;
+      const median = n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+
+      const freq = {};
+      let maxF = 0;
+      sorted.forEach((v) => {
+        freq[v] = (freq[v] || 0) + 1;
+        if (freq[v] > maxF) maxF = freq[v];
+      });
+      const modes = Object.keys(freq).filter((k) => freq[k] === maxF);
+      const modeStr = maxF === 1 ? 'No unique mode' : modes.join(', ') + ` (freq: ${maxF})`;
+
+      const sqDiffs = sorted.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0);
+      const popVar = sqDiffs / n;
+      const popSd = Math.sqrt(popVar);
+      const sampVar = n > 1 ? sqDiffs / (n - 1) : 0;
+      const sampSd = Math.sqrt(sampVar);
+
+      out.innerHTML = `
+        <div>Count (N) = <strong>${n}</strong> | Range = <strong>${formatNum(sorted[n - 1] - sorted[0])}</strong> | Sum = <strong>${formatNum(sum)}</strong></div>
+        <div>Mean (x̄) = <strong>${formatNum(Number(mean.toFixed(4)))}</strong> | Median = <strong>${formatNum(median)}</strong></div>
+        <div>Mode = <strong>${modeStr}</strong></div>
+        <div>Variance (σ²) = <strong>${formatNum(Number(popVar.toFixed(4)))}</strong> | Std Dev (σ) = <strong>${formatNum(Number(popSd.toFixed(4)))}</strong></div>
+        ${n > 1 ? `<div class="text-[11px] text-[var(--text-muted)]">Sample: s² = ${formatNum(Number(sampVar.toFixed(4)))}, s = ${formatNum(Number(sampSd.toFixed(4)))}</div>` : ''}
+      `;
+    }
+    document.getElementById('statsInput').addEventListener('input', updateStats);
+
+    // Export Saved Bookmarks & History as .txt Revision Notes
+    function downloadRevisionNotes() {
+      const lines = [
+        'MathMate — Revision Notes & Solved History',
+        'Exported: ' + new Date().toLocaleString(),
+        '==========================================',
+        ''
+      ];
+      lines.push('--- SAVED BOOKMARKS (' + bookmarks.length + ') ---');
+      if (bookmarks.length === 0) {
+        lines.push('(No saved bookmarks)');
+      } else {
+        bookmarks.forEach((b, i) => {
+          lines.push(`${i + 1}. Q: ${b.q}`);
+          lines.push(`   ${b.a}`);
+        });
+      }
+      lines.push('');
+      lines.push('--- RECENT CALCULATION HISTORY (' + state.history.length + ') ---');
+      if (state.history.length === 0) {
+        lines.push('(No history yet)');
+      } else {
+        state.history.forEach((h, i) => {
+          lines.push(`${i + 1}. ${h.expr}  =>  ${h.result}  (${h.time})`);
+        });
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MathMate-Revision-Notes.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(t('Revision notes downloaded!', 'रिवीजन नोट्स डाउनलोड हो गए!'));
+    }
+
+    document.getElementById('exportNotesBtn').addEventListener('click', downloadRevisionNotes);
+    document.getElementById('historyExportBtn').addEventListener('click', downloadRevisionNotes);
+
+    updateStats();
     updateSICI();
     updatePL();
     updateMatrix();
