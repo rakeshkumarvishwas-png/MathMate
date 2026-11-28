@@ -223,10 +223,13 @@
               <canvas id="pdfPreviewCanvas" class="max-w-full max-h-56 object-contain hidden"></canvas>
             </div>
             <!-- PDF Page Controls -->
-            <div id="pdfControls" class="hidden flex items-center justify-between text-xs">
-              <button id="pdfPrevBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">← Prev Page</button>
-              <span id="pdfPageLabel" class="font-mono-math text-[var(--text-muted)]">Page 1 / 1</span>
-              <button id="pdfNextBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Next Page →</button>
+            <div id="pdfControls" class="hidden flex items-center justify-between gap-1.5 text-xs flex-wrap">
+              <button id="pdfPrevBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/20 text-white font-semibold">← Prev</button>
+              <span id="pdfPageLabel" class="font-mono-math text-indigo-100">Page 1 / 1</span>
+              <button id="pdfNextBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/20 text-white font-semibold">Next →</button>
+              <button id="pdfScanAllPagesBtn" type="button" class="w-full mt-1 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs shadow-sm">
+                📚 Scan All Pages &amp; Auto-Solve Maths Questions
+              </button>
             </div>
           </div>
 
@@ -1226,13 +1229,17 @@
         .replace(/²/g, '^2')
         .replace(/³/g, '^3');
       const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const ignoreRe = /\b(page\s*\d+|marks|time\s*:|date\s*:|roll\s*no|name\s*:|section|instructions|chapter|class\s*\d+|copyright|www\.|http)/i;
+      const mathRe = /(=|[+\-*/^]|sqrt|√|sin|cos|tan|sec|csc|cot|log|d\/dx|integrate|∫|\d+\s*%\s*of|\b(?:a|d|n|P|R|T)\s*=|x\^2|x\^3|\d+[CP]\d+)/i;
       const candidates = [];
       lines.forEach((line) => {
-        if (/[0-9]/.test(line) && /[=+\-*/^%]|sqrt|sin|cos|tan|of/i.test(line)) {
-          candidates.push(line.replace(/^Q?\d+[.)]\s*/i, '').trim());
+        if (line.length < 3 || line.length > 120 || ignoreRe.test(line)) return;
+        if (/[0-9]/.test(line) && mathRe.test(line)) {
+          const cleanLine = line.replace(/^(?:Q\.?\s*\d+|\(\d+\)|\d+[.)])\s*/i, '').trim();
+          if (cleanLine.length >= 3) candidates.push(cleanLine);
         }
       });
-      return [...new Set(candidates)].slice(0, 6);
+      return [...new Set(candidates)].slice(0, 25);
     }
 
     function renderCandidates(list) {
@@ -1374,6 +1381,9 @@
         pdfPreviewCanvas.classList.remove('hidden');
         pdfControls.classList.remove('hidden');
         await renderPdfPage(1);
+        if (state.pdfDoc.numPages > 1) {
+          await scanAndSolveAllPdfPages();
+        }
       } catch (err) {
         showToast('Could not read PDF');
       }
@@ -1385,6 +1395,50 @@
     document.getElementById('pdfNextBtn').addEventListener('click', () => {
       if (state.pdfDoc && state.pdfPageNum < state.pdfDoc.numPages) renderPdfPage(state.pdfPageNum + 1);
     });
+
+    async function scanAndSolveAllPdfPages() {
+      if (!state.pdfDoc) return;
+      const total = state.pdfDoc.numPages;
+      ocrProgressWrap.classList.remove('hidden');
+      let allQuestions = [];
+      for (let p = 1; p <= total; p++) {
+        const pct = Math.round((p / total) * 100);
+        ocrStatusText.textContent = t(`Scanning PDF Page ${p} / ${total} for maths questions...`, `PDF पेज ${p} / ${total} में गणित के सवाल खोजे जा रहे हैं...`);
+        ocrPctText.textContent = pct + '%';
+        ocrProgressBar.style.width = pct + '%';
+
+        const page = await state.pdfDoc.getPage(p);
+        const textContent = await page.getTextContent();
+        const rawLines = textContent.items.map((it) => it.str).join('\n');
+        let found = extractMathCandidates(rawLines);
+
+        // If scanned/image-only PDF page, run OCR on rendered page
+        if (found.length === 0 && typeof Tesseract !== 'undefined') {
+          const vp = page.getViewport({ scale: 1.4 });
+          const tmpCanvas = document.createElement('canvas');
+          tmpCanvas.width = vp.width;
+          tmpCanvas.height = vp.height;
+          await page.render({ canvasContext: tmpCanvas.getContext('2d'), viewport: vp }).promise;
+          try {
+            const ocrRes = await Tesseract.recognize(tmpCanvas.toDataURL('image/png'), 'eng');
+            found = extractMathCandidates((ocrRes && ocrRes.data && ocrRes.data.text) || '');
+          } catch (e) {}
+        }
+        allQuestions = allQuestions.concat(found);
+      }
+      ocrProgressWrap.classList.add('hidden');
+      allQuestions = [...new Set(allQuestions)].slice(0, 30);
+
+      if (allQuestions.length > 0) {
+        scanQuestionInput.value = allQuestions[0];
+        renderCandidates(allQuestions);
+        solveAllBatch(allQuestions);
+      } else {
+        showToast(t('No maths equations found automatically — try AI Vision', 'सवाल अपने आप नहीं मिले — AI Vision आज़माएं'));
+      }
+    }
+
+    document.getElementById('pdfScanAllPagesBtn').addEventListener('click', scanAndSolveAllPdfPages);
 
     // Sample Demo Image Generator
     document.getElementById('scanDemoBtn').addEventListener('click', () => {
