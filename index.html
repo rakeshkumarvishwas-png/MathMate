@@ -778,6 +778,48 @@
           <div id="examTplOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/60 text-xs font-mono-math space-y-1"></div>
         </div>
 
+                <!-- Coordinate Geometry (Distance, Midpoint, Slope, Line Eq) -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">📍 Coordinate Geometry: A(x₁, y₁) &amp; B(x₂, y₂)</h2>
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] font-medium text-[var(--text-muted)] mb-1">x₁</label>
+              <input id="cgX1" type="number" step="any" value="1" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-medium text-[var(--text-muted)] mb-1">y₁</label>
+              <input id="cgY1" type="number" step="any" value="2" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-medium text-[var(--text-muted)] mb-1">x₂</label>
+              <input id="cgX2" type="number" step="any" value="5" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-medium text-[var(--text-muted)] mb-1">y₂</label>
+              <input id="cgY2" type="number" step="any" value="6" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            </div>
+          </div>
+          <div id="cgOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-mono-math space-y-1"></div>
+        </div>
+
+        <!-- Class 12: 3D Vector Dot & Cross Product -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">🧭 Class 12: 3D Vectors (Dot &amp; Cross Product)</h2>
+          <div class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <input id="vecAx" type="number" step="any" value="2" placeholder="Aᵢ" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+              <input id="vecAy" type="number" step="any" value="3" placeholder="Aⱼ" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+              <input id="vecAz" type="number" step="any" value="-1" placeholder="Aₖ" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="vecBx" type="number" step="any" value="1" placeholder="Bᵢ" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+              <input id="vecBy" type="number" step="any" value="-2" placeholder="Bⱼ" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+              <input id="vecBz" type="number" step="any" value="4" placeholder="Bₖ" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            </div>
+          </div>
+          <div id="vecOutput" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-xs font-mono-math space-y-1"></div>
+        </div>
+
                 <!-- Simple & Compound Interest Calculator -->
         <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">💰 Simple &amp; Compound Interest (SI / CI)</h2>
@@ -3351,6 +3393,63 @@
     });
     updateExamTemplates();
 
+    // Coordinate Geometry (Distance, Midpoint, Slope, Line Equation)
+    function updateCoordGeo() {
+      const x1 = parseFloat(document.getElementById('cgX1').value) || 0;
+      const y1 = parseFloat(document.getElementById('cgY1').value) || 0;
+      const x2 = parseFloat(document.getElementById('cgX2').value) || 0;
+      const y2 = parseFloat(document.getElementById('cgY2').value) || 0;
+      const dx = x2 - x1, dy = y2 - y1;
+      const distSq = dx * dx + dy * dy;
+      const dist = Math.sqrt(distSq);
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      let slopeLine = '';
+      if (Math.abs(dx) < 1e-12) {
+        slopeLine = `Slope (m): <strong>Undefined</strong> | Line: <strong>x = ${formatNum(x1)}</strong>`;
+      } else {
+        const m = dy / dx;
+        const c = y1 - m * x1;
+        slopeLine = `Slope (m): <strong>${formatNum(Number(m.toFixed(3)))}</strong> | Line: <strong>y = ${formatNum(Number(m.toFixed(2)))}x ${c >= 0 ? '+ ' + formatNum(Number(c.toFixed(2))) : '- ' + formatNum(Number(Math.abs(c).toFixed(2)))}</strong>`;
+      }
+      document.getElementById('cgOutput').innerHTML = `
+        <div>Distance (AB): <strong>√${formatNum(distSq)} = ${formatNum(Number(dist.toFixed(3)))}</strong></div>
+        <div>Midpoint (M): <strong>(${formatNum(mx)}, ${formatNum(my)})</strong></div>
+        <div>${slopeLine}</div>
+      `;
+    }
+    ['cgX1', 'cgY1', 'cgX2', 'cgY2'].forEach((id) => document.getElementById(id).addEventListener('input', updateCoordGeo));
+
+    // Class 12: 3D Vector Dot & Cross Product
+    function updateVectors() {
+      const ax = parseFloat(document.getElementById('vecAx').value) || 0;
+      const ay = parseFloat(document.getElementById('vecAy').value) || 0;
+      const az = parseFloat(document.getElementById('vecAz').value) || 0;
+      const bx = parseFloat(document.getElementById('vecBx').value) || 0;
+      const by = parseFloat(document.getElementById('vecBy').value) || 0;
+      const bz = parseFloat(document.getElementById('vecBz').value) || 0;
+
+      const magA = Math.sqrt(ax * ax + ay * ay + az * az);
+      const magB = Math.sqrt(bx * bx + by * by + bz * bz);
+      const dot = ax * bx + ay * by + az * bz;
+      const cx = ay * bz - az * by;
+      const cy = az * bx - ax * bz;
+      const cz = ax * by - ay * bx;
+      const magCross = Math.sqrt(cx * cx + cy * cy + cz * cz);
+      const angleDeg = (magA > 0 && magB > 0)
+        ? (Math.acos(Math.max(-1, Math.min(1, dot / (magA * magB)))) * 180) / Math.PI
+        : 0;
+
+      document.getElementById('vecOutput').innerHTML = `
+        <div>|A| = ${formatNum(Number(magA.toFixed(3)))}, |B| = ${formatNum(Number(magB.toFixed(3)))}</div>
+        <div>Dot Product (A · B) = <strong>${formatNum(dot)}</strong> (Angle θ = ${formatNum(Number(angleDeg.toFixed(2)))}°)</div>
+        <div>Cross Product (A × B) = <strong>${formatNum(cx)}i ${cy >= 0 ? '+ ' + formatNum(cy) : '- ' + formatNum(Math.abs(cy))}j ${cz >= 0 ? '+ ' + formatNum(cz) : '- ' + formatNum(Math.abs(cz))}k</strong></div>
+        <div>|A × B| (Parallelogram Area) = <strong>${formatNum(Number(magCross.toFixed(3)))}</strong></div>
+      `;
+    }
+    ['vecAx', 'vecAy', 'vecAz', 'vecBx', 'vecBy', 'vecBz'].forEach((id) => document.getElementById(id).addEventListener('input', updateVectors));
+
+    updateCoordGeo();
+    updateVectors();
     updateSICI();
     updatePL();
     updateMatrix();

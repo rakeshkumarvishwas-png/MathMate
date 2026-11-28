@@ -1,6 +1,6 @@
 // Network-first service worker: always tries the latest version online,
 // falls back to cache when offline. Bump CACHE when releasing a new version.
-const CACHE = 'mathmate-v6-cache-1';
+const CACHE = 'mathmate-v7-cache-1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
