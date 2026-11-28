@@ -1,0 +1,3053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MathMate — Camera, PDF &amp; Step-by-Step Maths Solver</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MathMate" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Ctext x='64' y='88' font-size='76' font-family='Arial,sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3E%E2%88%91%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Ctext x='64' y='88' font-size='76' font-family='Arial,sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3E%E2%88%91%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+    }
+    .dark {
+      --bg-app: #0b1120;
+      --bg-card: #151e32;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: contain;
+    }
+    .font-mono-math {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .key-btn {
+      transition: transform 0.08s ease, background-color 0.12s ease;
+      user-select: none;
+    }
+    .key-btn:active {
+      transform: scale(0.94);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.08;
+      font-size: 0.92em;
+    }
+    .math-frac .num {
+      padding: 0 4px 2px 4px;
+      border-bottom: 1.5px solid currentColor;
+      text-align: center;
+    }
+    .math-frac .den {
+      padding: 2px 4px 0 4px;
+      text-align: center;
+    }
+    .math-sqrt {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 1px;
+    }
+    .math-sqrt .rad {
+      font-size: 1.08em;
+      line-height: 1;
+      margin-right: 1px;
+    }
+    .math-sqrt .over {
+      border-top: 1.5px solid currentColor;
+      padding: 1px 3px 0 2px;
+      line-height: 1.1;
+    }
+    .math-frac .frac-slash {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    @media print {
+      header, nav, #scanDropZone, #aiKeyDetails, #toast, #historyModal, #installModal,
+      #voiceInputBtn, #scanClearBtn, #scanSolveBtn, #scanAiSolveBtn, #toggleMathTableBtn,
+      #mathRefTableWrap, .math-ins, #copySolBtn, #speakSolBtn, #printSolBtn {
+        display: none !important;
+      }
+      body, #appShell, main {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start">
+  <!-- App Shell (Phone-friendly centered container) -->
+  <div id="appShell" class="w-full max-w-full min-h-screen flex flex-col bg-[var(--bg-app)] relative">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 px-3.5 py-2.5 bg-[var(--bg-card)]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
+          ∑
+        </div>
+        <div>
+          <h1 class="text-sm font-bold leading-tight tracking-tight whitespace-nowrap">MathMate</h1>
+          <p id="headerSubtitle" class="hidden sm:block text-[10px] text-[var(--text-muted)] leading-tight">Scan • Solve • Step-by-Step</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Language Switcher -->
+        <select id="langSelect" aria-label="Solution Language" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 focus:outline-none">
+          <option value="bilingual">EN + हिं</option>
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button id="angleToggleBtn" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70">
+          DEG
+        </button>
+        <button id="installHelpBtn" type="button" title="Save to Phone Home Screen" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </button>
+        <button id="historyOpenBtn" type="button" title="History" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+        <button id="fullscreenBtn" type="button" title="Full Screen" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+        </button>
+        <button id="themeToggleBtn" type="button" title="Toggle theme" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <svg id="themeIconSun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="themeIconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 w-full max-w-6xl mx-auto overflow-y-auto px-4 pt-3 pb-24 space-y-4">
+
+      <!-- ==================== TAB 0: SCAN (CAMERA / SCREENSHOT / PDF) ==================== -->
+      <section id="tab-scan" class="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+        <div class="lg:col-span-6 space-y-3.5">
+        <!-- Upload / Camera Action Card -->
+        <div id="scanDropZone" class="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 text-white p-4 sm:p-5 shadow-lg space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white mb-1">Smart Maths Studio</span>
+              <h2 id="scanTitle" class="text-base font-bold leading-snug">Camera, Screenshot &amp; PDF Solver</h2>
+              <p id="scanSub" class="text-[11px] text-indigo-100 mt-0.5">Photo click karein ya screenshot / PDF upload karein</p>
+            </div>
+            <button id="scanDemoBtn" type="button" class="shrink-0 text-[11px] px-3 py-1.5 rounded-xl bg-white text-indigo-700 font-bold shadow-sm hover:bg-indigo-50">
+              ✨ Try Sample
+            </button>
+          </div>
+
+          <!-- 3 Big Glassmorphic Touch Buttons -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <label for="cameraInput" class="key-btn cursor-pointer flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl bg-white text-indigo-700 shadow-md text-center hover:bg-indigo-50">
+              <span class="text-2xl leading-none">📷</span>
+              <span class="text-xs font-bold">Camera</span>
+            </label>
+            <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+            <label for="imageInput" class="key-btn cursor-pointer flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-center border border-white/25 backdrop-blur-sm">
+              <span class="text-2xl leading-none">🖼️</span>
+              <span class="text-xs font-bold">Screenshot</span>
+            </label>
+            <input id="imageInput" type="file" accept="image/*" class="hidden" />
+
+            <label for="pdfInput" class="key-btn cursor-pointer flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-center border border-white/25 backdrop-blur-sm">
+              <span class="text-2xl leading-none">📄</span>
+              <span class="text-xs font-bold">PDF</span>
+            </label>
+            <input id="pdfInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+          </div>
+
+          <!-- Preview Area -->
+          <div id="scanPreviewWrap" class="hidden space-y-2">
+            <div class="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center max-h-56">
+              <img id="scanPreviewImg" alt="Uploaded maths question preview" class="max-w-full max-h-56 object-contain hidden" />
+              <canvas id="pdfPreviewCanvas" class="max-w-full max-h-56 object-contain hidden"></canvas>
+            </div>
+            <!-- PDF Page Controls -->
+            <div id="pdfControls" class="hidden flex items-center justify-between text-xs">
+              <button id="pdfPrevBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">← Prev Page</button>
+              <span id="pdfPageLabel" class="font-mono-math text-[var(--text-muted)]">Page 1 / 1</span>
+              <button id="pdfNextBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Next Page →</button>
+            </div>
+          </div>
+
+          <!-- OCR Progress -->
+          <div id="ocrProgressWrap" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-medium">
+              <span id="ocrStatusText" class="text-indigo-600 dark:text-indigo-400">Scanning image...</span>
+              <span id="ocrPctText" class="font-mono-math text-[var(--text-muted)]">0%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="ocrProgressBar" class="h-full bg-indigo-600 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extracted / Editable Question Card -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="scanQuestionInput" class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Detected Question (Editable)</label>
+            <div class="flex items-center gap-1.5">
+              <button id="voiceInputBtn" type="button" class="text-[11px] px-2.5 py-1 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/70 font-semibold flex items-center gap-1">
+                <span>🎙️</span><span id="voiceBtnLabel">Speak</span>
+              </button>
+              <button id="scanClearBtn" type="button" class="text-[11px] px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-[var(--text-muted)] font-medium">Clear</button>
+            </div>
+          </div>
+          <textarea
+            id="scanQuestionInput"
+            rows="2"
+            placeholder="Upload photo/PDF or type question e.g. 2x + 5 = 15 or x^2 - 5x + 6 = 0"
+            class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-mono-math text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+          >3x - 7 = 14</textarea>
+
+          <!-- Math Input Tool (Fractions, Roots, Powers, Symbols) -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-[var(--text-muted)]">Math Input Tool (Tap to insert)</span>
+              <button id="toggleMathTableBtn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200/70 dark:border-indigo-800/70">
+                📊 Fraction &amp; Trig Table
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-ins="()/()" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">a/b</button>
+              <button type="button" data-ins="√(" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">√( )</button>
+              <button type="button" data-ins="cbrt(" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">∛( )</button>
+              <button type="button" data-ins="²" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">x²</button>
+              <button type="button" data-ins="³" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">x³</button>
+              <button type="button" data-ins="^" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">xⁿ</button>
+              <button type="button" data-ins="π" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">π</button>
+              <button type="button" data-ins="θ" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">θ</button>
+              <button type="button" data-ins="°" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">°</button>
+              <button type="button" data-ins="+" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">+</button>
+              <button type="button" data-ins="-" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">−</button>
+              <button type="button" data-ins="×" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">×</button>
+              <button type="button" data-ins="÷" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">÷</button>
+              <button type="button" data-ins="=" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">=</button>
+              <button type="button" data-ins="±" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">±</button>
+              <button type="button" data-ins="≤" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">≤</button>
+              <button type="button" data-ins="≥" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">≥</button>
+              <button type="button" data-ins="≠" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">≠</button>
+              <button type="button" data-ins="%" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">%</button>
+              <button type="button" data-ins="sin(" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">sin</button>
+              <button type="button" data-ins="cos(" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">cos</button>
+              <button type="button" data-ins="tan(" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">tan</button>
+              <button type="button" data-ins="log(" class="math-ins px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-mono-math text-xs font-semibold shadow-sm hover:bg-indigo-50 hover:border-indigo-300 dark:hover:bg-indigo-900">log</button>
+            </div>
+
+            <!-- Collapsible Fraction & Trigonometry Reference Table -->
+            <div id="mathRefTableWrap" class="hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 p-3 space-y-3 overflow-x-auto">
+              <div>
+                <div class="text-[11px] font-bold mb-1.5 text-indigo-600 dark:text-indigo-400">Common Fractions (Tap to insert)</div>
+                <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-center font-mono-math text-xs">
+                  <button type="button" data-ins="1/2" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">1/2 <span class="block text-[10px] text-[var(--text-muted)]">50%</span></button>
+                  <button type="button" data-ins="1/3" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">1/3 <span class="block text-[10px] text-[var(--text-muted)]">33.3%</span></button>
+                  <button type="button" data-ins="2/3" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">2/3 <span class="block text-[10px] text-[var(--text-muted)]">66.7%</span></button>
+                  <button type="button" data-ins="1/4" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">1/4 <span class="block text-[10px] text-[var(--text-muted)]">25%</span></button>
+                  <button type="button" data-ins="3/4" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">3/4 <span class="block text-[10px] text-[var(--text-muted)]">75%</span></button>
+                  <button type="button" data-ins="1/5" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">1/5 <span class="block text-[10px] text-[var(--text-muted)]">20%</span></button>
+                  <button type="button" data-ins="1/8" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">1/8 <span class="block text-[10px] text-[var(--text-muted)]">12.5%</span></button>
+                  <button type="button" data-ins="√3/2" class="math-ins p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">√3/2 <span class="block text-[10px] text-[var(--text-muted)]">0.866</span></button>
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold mb-1.5 text-indigo-600 dark:text-indigo-400">Trigonometry Values Table</div>
+                <table class="w-full text-[11px] font-mono-math text-center border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-700 text-[var(--text-muted)]">
+                      <th class="py-1 text-left">θ</th>
+                      <th class="py-1">0°</th>
+                      <th class="py-1">30°</th>
+                      <th class="py-1">45°</th>
+                      <th class="py-1">60°</th>
+                      <th class="py-1">90°</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-200/60 dark:border-slate-800">
+                      <td class="py-1 text-left font-bold">sin</td>
+                      <td>0</td><td>1/2</td><td>1/√2</td><td>√3/2</td><td>1</td>
+                    </tr>
+                    <tr class="border-b border-slate-200/60 dark:border-slate-800">
+                      <td class="py-1 text-left font-bold">cos</td>
+                      <td>1</td><td>√3/2</td><td>1/√2</td><td>1/2</td><td>0</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1 text-left font-bold">tan</td>
+                      <td>0</td><td>1/√3</td><td>1</td><td>√3</td><td>∞</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detected PDF/OCR Candidate Chips -->
+          <div id="scanCandidatesWrap" class="hidden space-y-1">
+            <div class="text-[11px] text-[var(--text-muted)] font-medium">Detected equations (tap to solve):</div>
+            <div id="scanCandidatesList" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="scanSolveBtn" type="button" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+              Solve Step-by-Step
+            </button>
+            <button id="scanAiSolveBtn" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+              ✨ AI Vision Solve
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Gemini API Key Drawer for Handwritten / Complex Word Problems -->
+        <details id="aiKeyDetails" class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-sm">
+          <summary class="text-xs font-semibold cursor-pointer flex items-center justify-between text-[var(--text-muted)]">
+            <span>⚙️ AI Vision Key (Optional — for handwritten/word problems)</span>
+            <span id="aiKeyStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">Not set</span>
+          </summary>
+          <div class="mt-2.5 space-y-2">
+            <p class="text-[11px] text-[var(--text-muted)]">
+              Built-in OCR + Math Solver works offline for typed equations. For handwritten notes or complex word problems from photos/PDFs, add a Gemini API key (stored only on your phone).
+            </p>
+            <div class="flex gap-2">
+              <input id="geminiKeyInput" type="password" placeholder="Paste Gemini API key (AIza...)" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="saveGeminiKeyBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Save</button>
+            </div>
+          </div>
+        </details>
+
+        </div>
+
+        <!-- Step-by-Step Solution Output Card -->
+        <div id="scanSolutionCard" class="lg:col-span-6 lg:sticky lg:top-16 class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span id="scanSolTitle" class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Step-by-Step Solution</span>
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+                <button type="button" data-exp-mode="quick" class="exp-mode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-[var(--text-muted)]">Quick</button>
+                <button type="button" data-exp-mode="full" class="exp-mode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-[var(--text-muted)]">Full</button>
+                <button type="button" data-exp-mode="teach" class="exp-mode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-600 text-white">👨‍🏫 Teach Me</button>
+              </div>
+              <button id="saveBookmarkBtn" type="button" title="Save for Revision" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/70 font-semibold">⭐ Save</button>
+              <button id="printSolBtn" type="button" title="Print or Save PDF" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold">🖨️ PDF</button>
+              <button id="copySolBtn" type="button" title="Copy solution" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold">📋 Copy</button>
+              <button id="speakSolBtn" type="button" title="Listen or Stop" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold">🔊 Listen</button>
+              <span id="scanSolBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">EN + हिं</span>
+            </div>
+          </div>
+          <div id="scanAnswerBox" contenteditable="true" spellcheck="false" class="font-mono-math text-lg font-bold text-indigo-600 dark:text-indigo-400 p-1.5 -m-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 select-text"></div>
+          <ol id="scanStepsList" contenteditable="true" spellcheck="false" class="space-y-2 text-xs leading-relaxed list-decimal list-inside text-[var(--text-main)] p-1.5 -m-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 select-text"></ol>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: CALCULATOR ==================== -->
+      <section id="tab-calc" class="hidden space-y-3">
+        <!-- Display Card -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Expression</span>
+            <div class="flex items-center gap-1.5">
+              <button id="calcCopyBtn" type="button" class="text-xs px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-200 dark:hover:bg-slate-700">
+                Copy
+              </button>
+              <button id="calcClearBtn" type="button" class="text-xs px-2 py-1 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-medium">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <input
+            id="calcInput"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            placeholder="e.g. (12 + 8) * sqrt(16) / 2"
+            class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 text-right font-mono-math text-xl sm:text-2xl font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400"
+            value="(25 + 15) * sqrt(9) / 2"
+          />
+
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-baseline justify-between gap-2">
+            <span class="text-xs text-[var(--text-muted)]">Result</span>
+            <div id="calcResult" class="font-mono-math text-2xl sm:text-3xl font-bold text-indigo-600 dark:text-indigo-400 truncate">
+              60
+            </div>
+          </div>
+
+          <div id="calcError" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></div>
+        </div>
+
+        <!-- Quick Examples -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          <span class="text-[11px] font-semibold text-[var(--text-muted)] shrink-0">Try:</span>
+          <button type="button" data-calc-sample="2^5 + sqrt(144)" class="calc-sample shrink-0 text-xs px-2.5 py-1.5 rounded-full bg-[var(--bg-card)] border border-slate-200 dark:border-slate-700 font-mono-math hover:border-indigo-400">2^5 + sqrt(144)</button>
+          <button type="button" data-calc-sample="sin(30) + cos(60)" class="calc-sample shrink-0 text-xs px-2.5 py-1.5 rounded-full bg-[var(--bg-card)] border border-slate-200 dark:border-slate-700 font-mono-math hover:border-indigo-400">sin(30) + cos(60)</button>
+          <button type="button" data-calc-sample="log(1000) + 5!" class="calc-sample shrink-0 text-xs px-2.5 py-1.5 rounded-full bg-[var(--bg-card)] border border-slate-200 dark:border-slate-700 font-mono-math hover:border-indigo-400">log(1000) + 5!</button>
+          <button type="button" data-calc-sample="pi * 7^2" class="calc-sample shrink-0 text-xs px-2.5 py-1.5 rounded-full bg-[var(--bg-card)] border border-slate-200 dark:border-slate-700 font-mono-math hover:border-indigo-400">pi * 7^2</button>
+        </div>
+
+        <!-- Scientific Row -->
+        <div class="grid grid-cols-5 gap-1.5">
+          <button type="button" data-key="sin(" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">sin</button>
+          <button type="button" data-key="cos(" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">cos</button>
+          <button type="button" data-key="tan(" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">tan</button>
+          <button type="button" data-key="sqrt(" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">√</button>
+          <button type="button" data-key="^" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">xʸ</button>
+
+          <button type="button" data-key="log(" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">log</button>
+          <button type="button" data-key="ln(" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">ln</button>
+          <button type="button" data-key="pi" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">π</button>
+          <button type="button" data-key="(" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">(</button>
+          <button type="button" data-key=")" class="calc-key key-btn h-10 rounded-xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold font-mono-math">)</button>
+        </div>
+
+        <!-- Main Number Keypad -->
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" data-action="ac" class="calc-action key-btn h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-bold text-sm">AC</button>
+          <button type="button" data-action="back" class="calc-action key-btn h-12 rounded-2xl bg-slate-200/80 dark:bg-slate-800 font-bold text-sm">⌫</button>
+          <button type="button" data-key="%" class="calc-key key-btn h-12 rounded-2xl bg-slate-200/80 dark:bg-slate-800 font-bold text-base font-mono-math">%</button>
+          <button type="button" data-key="/" class="calc-key key-btn h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-lg">÷</button>
+
+          <button type="button" data-key="7" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">7</button>
+          <button type="button" data-key="8" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">8</button>
+          <button type="button" data-key="9" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">9</button>
+          <button type="button" data-key="*" class="calc-key key-btn h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-lg">×</button>
+
+          <button type="button" data-key="4" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">4</button>
+          <button type="button" data-key="5" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">5</button>
+          <button type="button" data-key="6" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">6</button>
+          <button type="button" data-key="-" class="calc-key key-btn h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-lg">−</button>
+
+          <button type="button" data-key="1" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">1</button>
+          <button type="button" data-key="2" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">2</button>
+          <button type="button" data-key="3" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">3</button>
+          <button type="button" data-key="+" class="calc-key key-btn h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-lg">+</button>
+
+          <button type="button" data-key="0" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">0</button>
+          <button type="button" data-key="." class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-lg font-mono-math shadow-sm">.</button>
+          <button type="button" data-key="!" class="calc-key key-btn h-12 rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 font-semibold text-base font-mono-math shadow-sm">n!</button>
+          <button type="button" data-action="eval" class="calc-action key-btn h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-lg shadow-md">=</button>
+        </div>
+
+        <!-- Step-by-step evaluation breakdown -->
+        <div id="calcStepsCard" class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-sm space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Evaluation Breakdown</div>
+          <div id="calcStepsList" class="text-xs font-mono-math space-y-1.5 text-[var(--text-main)]"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ALGEBRA SOLVER ==================== -->
+      <section id="tab-algebra" class="hidden space-y-4">
+        <!-- Mode Pills -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/80">
+          <button type="button" data-alg-mode="linear" class="alg-mode-btn py-2 rounded-lg text-xs font-semibold bg-[var(--bg-card)] shadow-sm text-indigo-600 dark:text-indigo-400">Linear</button>
+          <button type="button" data-alg-mode="quadratic" class="alg-mode-btn py-2 rounded-lg text-xs font-semibold text-[var(--text-muted)]">Quadratic</button>
+          <button type="button" data-alg-mode="system" class="alg-mode-btn py-2 rounded-lg text-xs font-semibold text-[var(--text-muted)]">2×2 System</button>
+        </div>
+
+        <!-- Linear Solver -->
+        <div id="alg-linear" class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">Linear Equation: <span class="font-mono-math text-indigo-600 dark:text-indigo-400">ax + b = c</span></h2>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">a (coeff)</label>
+              <input id="linA" type="number" step="any" value="3" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">b (const)</label>
+              <input id="linB" type="number" step="any" value="-7" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">c (rhs)</label>
+              <input id="linC" type="number" step="any" value="14" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <button id="solveLinearBtn" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm">
+            Solve for x
+          </button>
+        </div>
+
+        <!-- Quadratic Solver -->
+        <div id="alg-quadratic" class="hidden rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">Quadratic: <span class="font-mono-math text-indigo-600 dark:text-indigo-400">ax² + bx + c = 0</span></h2>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">a (x²)</label>
+              <input id="quadA" type="number" step="any" value="1" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">b (x)</label>
+              <input id="quadB" type="number" step="any" value="-5" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">c (const)</label>
+              <input id="quadC" type="number" step="any" value="6" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <button id="solveQuadBtn" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm">
+            Find Roots &amp; Steps
+          </button>
+        </div>
+
+        <!-- 2x2 System Solver -->
+        <div id="alg-system" class="hidden rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">2×2 System: <span class="font-mono-math text-indigo-600 dark:text-indigo-400">a₁x + b₁y = c₁</span></h2>
+          <div class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <input id="sysA1" type="number" step="any" value="2" placeholder="a₁" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="sysB1" type="number" step="any" value="3" placeholder="b₁" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="sysC1" type="number" step="any" value="13" placeholder="c₁" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="sysA2" type="number" step="any" value="1" placeholder="a₂" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="sysB2" type="number" step="any" value="-1" placeholder="b₂" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="sysC2" type="number" step="any" value="-1" placeholder="c₂" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <button id="solveSysBtn" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm">
+            Solve System (x, y)
+          </button>
+        </div>
+
+        <!-- Algebra Output Card -->
+        <div id="algResultCard" class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Solution</span>
+            <span id="algBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Ready</span>
+          </div>
+          <div id="algAnswer" class="font-mono-math text-xl font-bold text-indigo-600 dark:text-indigo-400"></div>
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div class="text-xs font-semibold text-[var(--text-muted)]">Step-by-step</div>
+            <ol id="algSteps" class="space-y-1.5 text-xs font-mono-math list-decimal list-inside text-[var(--text-main)]"></ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: GRAPH PLOTTER ==================== -->
+      <section id="tab-graph" class="hidden space-y-3">
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-sm space-y-2.5">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Function y = f(x)</label>
+          <div class="flex gap-2">
+            <input id="graphExpr" type="text" value="x^2 - 4" placeholder="e.g. x^2 - 4 or sin(x)" class="flex-1 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="graphPlotBtn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+              Plot
+            </button>
+          </div>
+
+          <!-- Presets -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <button type="button" data-graph-sample="x^2 - 4" class="graph-sample shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono-math">x² - 4</button>
+            <button type="button" data-graph-sample="sin(x) * 3" class="graph-sample shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono-math">3·sin(x)</button>
+            <button type="button" data-graph-sample="x^3 - 3*x" class="graph-sample shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono-math">x³ - 3x</button>
+            <button type="button" data-graph-sample="2*x + 1" class="graph-sample shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono-math">2x + 1</button>
+            <button type="button" data-graph-sample="1/x" class="graph-sample shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono-math">1/x</button>
+          </div>
+          <div id="graphError" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></div>
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-3 shadow-sm space-y-2.5">
+          <div class="relative w-full h-72 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800">
+            <canvas id="graphCanvas" class="w-full h-full block touch-none"></canvas>
+            <div id="graphReadout" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-[var(--bg-card)]/90 backdrop-blur text-[11px] font-mono-math border border-slate-200/70 dark:border-slate-700">
+              Tap graph to trace (x, y)
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="graphZoomIn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Zoom +</button>
+              <button id="graphZoomOut" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Zoom −</button>
+              <button id="graphReset" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Reset</button>
+            </div>
+            <span id="graphRangeLabel" class="text-[11px] font-mono-math text-[var(--text-muted)]">x: [-10, 10]</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: GEOMETRY & TOOLS ==================== -->
+      <section id="tab-tools" class="hidden space-y-4">
+        <!-- Geometry Card -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">Geometry Calculator</h2>
+            <select id="geoShape" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none">
+              <option value="circle">Circle</option>
+              <option value="rectangle">Rectangle</option>
+              <option value="triangle">Triangle (Base &amp; Height)</option>
+              <option value="cylinder">Cylinder (3D)</option>
+              <option value="sphere">Sphere (3D)</option>
+            </select>
+          </div>
+
+          <div id="geoInputs" class="grid grid-cols-2 gap-2"></div>
+
+          <div id="geoOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/60 space-y-1"></div>
+        </div>
+
+        <!-- Percentage & Ratio Helper -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">Quick Percentage</h2>
+          <div class="flex items-center gap-2">
+            <input id="pctVal" type="number" step="any" value="15" class="w-20 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            <span class="text-xs font-semibold text-[var(--text-muted)]">% of</span>
+            <input id="pctTotal" type="number" step="any" value="240" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+          </div>
+          <div id="pctOutput" class="text-sm font-mono-math font-bold text-indigo-600 dark:text-indigo-400">
+            15% of 240 = 36
+          </div>
+        </div>
+
+        <!-- Exam Formula Bank -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <h2 class="text-sm font-bold">📚 Key Exam Formula Bank</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono-math">
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">Algebra</div>
+              <div>(a + b)² = a² + 2ab + b²</div>
+              <div>a² - b² = (a + b)(a - b)</div>
+              <div>Quadratic: x = (-b ± √(b² - 4ac)) / 2a</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">Trigonometry</div>
+              <div>sin²θ + cos²θ = 1</div>
+              <div>1 + tan²θ = sec²θ</div>
+              <div>sin(90° - θ) = cosθ</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">Arithmetic / Exam</div>
+              <div>SI = (P × R × T) / 100</div>
+              <div>Profit % = (Profit / CP) × 100</div>
+              <div>Speed = Distance / Time</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">Mensuration</div>
+              <div>Sphere Vol = (4/3)πr³</div>
+              <div>Cone Vol = (1/3)πr²h</div>
+              <div>Cylinder TSA = 2πr(r + h)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fraction Simplifier -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">Fraction Simplifier</h2>
+          <div class="flex items-center gap-2">
+            <input id="fracNum" type="number" step="1" value="36" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            <span class="text-base font-bold text-[var(--text-muted)]">/</span>
+            <input id="fracDen" type="number" step="1" value="48" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+          </div>
+          <div id="fracOutput" class="text-sm font-mono-math font-bold text-indigo-600 dark:text-indigo-400">
+            36/48 = 3/4 (GCD: 12, Decimal: 0.75)
+          </div>
+        </div>
+
+        <!-- Simple & Compound Interest Calculator -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">💰 Simple &amp; Compound Interest (SI / CI)</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Principal (P)</label>
+              <input id="siP" type="number" value="10000" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Rate (R %)</label>
+              <input id="siR" type="number" step="any" value="8" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Time (T yrs)</label>
+              <input id="siT" type="number" step="any" value="3" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+          </div>
+          <div id="siOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-mono-math space-y-1"></div>
+        </div>
+
+        <!-- Profit & Loss Calculator -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">📊 Profit &amp; Loss</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Cost Price (CP)</label>
+              <input id="plCp" type="number" step="any" value="500" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Selling Price (SP)</label>
+              <input id="plSp" type="number" step="any" value="625" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+          </div>
+          <div id="plOutput" class="text-xs font-mono-math font-bold text-indigo-600 dark:text-indigo-400"></div>
+        </div>
+
+        <!-- Class 12: 2x2 Matrix Determinant & Inverse -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold">🔢 2×2 Matrix (Determinant &amp; Inverse)</h2>
+          <div class="grid grid-cols-2 gap-2 max-w-xs">
+            <input id="matA" type="number" step="any" value="4" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            <input id="matB" type="number" step="any" value="7" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            <input id="matC" type="number" step="any" value="2" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+            <input id="matD" type="number" step="any" value="6" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
+          </div>
+          <div id="matOutput" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-xs font-mono-math space-y-1"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: PRACTICE QUIZ & BOOKMARKS ==================== -->
+      <section id="tab-practice" class="hidden space-y-4">
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold">🎯 Practice Quiz &amp; Revision</h2>
+              <p class="text-[11px] text-[var(--text-muted)]">Generate fresh exam questions &amp; test yourself offline</p>
+            </div>
+            <div class="text-xs font-mono-math font-bold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+              Score: <span id="quizScore">0</span> | Streak: <span id="quizStreak">0</span>🔥
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <select id="quizTopic" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none">
+              <option value="linear">Linear Equations</option>
+              <option value="quadratic">Quadratic Roots</option>
+              <option value="ap">Arithmetic Progression (AP)</option>
+              <option value="pct">Percentages</option>
+              <option value="calc">Class 12 Derivatives</option>
+            </select>
+            <button id="quizNewBtn" type="button" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+              New Question →
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Question</div>
+            <div id="quizQuestionText" class="font-mono-math text-base font-bold text-[var(--text-main)]"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="quizAnswerInput" type="text" placeholder="Type your answer (e.g. 5 or 3x^2)" class="flex-1 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="quizCheckBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Check</button>
+          </div>
+          <div id="quizFeedback" class="hidden text-xs font-semibold p-2.5 rounded-xl"></div>
+        </div>
+
+        <!-- Saved Bookmarks -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">⭐ Saved Questions (Bookmarks)</h2>
+            <button id="clearBookmarksBtn" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-semibold">Clear</button>
+          </div>
+          <div id="bookmarksList" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Tab Bar (Thumb-friendly) -->
+    <nav class="fixed bottom-0 left-0 right-0 w-full z-20 bg-white dark:bg-slate-900 border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] dark:border-slate-800 safe-bottom">
+      <div class="grid grid-cols-6 h-16">
+        <button type="button" data-tab="scan" class="nav-tab flex flex-col items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400 font-semibold">
+          <span class="text-lg leading-none">📷</span>
+          <span class="text-[10px]">Scan</span>
+        </button>
+        <button type="button" data-tab="calc" class="nav-tab flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] font-medium">
+          <span class="text-lg leading-none">🧮</span>
+          <span class="text-[10px]">Calc</span>
+        </button>
+        <button type="button" data-tab="algebra" class="nav-tab flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] font-medium">
+          <span class="text-lg leading-none">𝑥²</span>
+          <span class="text-[10px]">Algebra</span>
+        </button>
+        <button type="button" data-tab="graph" class="nav-tab flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] font-medium">
+          <span class="text-lg leading-none">📈</span>
+          <span class="text-[10px]">Graph</span>
+        </button>
+        <button type="button" data-tab="tools" class="nav-tab flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] font-medium">
+          <span class="text-lg leading-none">📐</span>
+          <span class="text-[10px]">Geometry</span>
+        </button>
+        <button type="button" data-tab="practice" class="nav-tab flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] font-medium">
+          <span class="text-lg leading-none">🎯</span>
+          <span class="text-[10px]">Practice</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="hidden fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="w-full max-w-md bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl p-4 max-h-[75vh] flex flex-col space-y-3 border border-slate-200 dark:border-slate-800 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Calculation History</h3>
+          <div class="flex items-center gap-2">
+            <button id="historyClearBtn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-semibold">Clear All</button>
+            <button id="historyCloseBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
+          </div>
+        </div>
+        <div id="historyList" class="flex-1 overflow-y-auto space-y-2 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- Install / Save to Phone Modal -->
+    <div id="installModal" class="hidden fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="w-full max-w-md bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl p-5 space-y-3 border border-slate-200 dark:border-slate-800 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">∑</div>
+            <div>
+              <h3 class="text-sm font-bold">Phone me App Icon Save Karein</h3>
+              <p class="text-[11px] text-[var(--text-muted)]">Add MathMate to your Home Screen</p>
+            </div>
+          </div>
+          <button id="installCloseBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs leading-relaxed">
+          <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 space-y-1">
+            <div class="font-bold text-indigo-600 dark:text-indigo-400">Android (Chrome)</div>
+            <div>1. Is HTML file ko phone me download karke <strong>Chrome</strong> me kholein.</div>
+            <div>2. Upar right corner me <strong>⋮ (3 dots)</strong> par tap karein.</div>
+            <div>3. <strong>"Add to Home screen"</strong> par tap karein — MathMate icon ban jayega!</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 space-y-1">
+            <div class="font-bold text-indigo-600 dark:text-indigo-400">iPhone (Safari)</div>
+            <div>1. File ko <strong>Safari</strong> browser me open karein.</div>
+            <div>2. Neeche <strong>Share (↑)</strong> icon par tap karein.</div>
+            <div>3. <strong>"Add to Home Screen"</strong> choose karein.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg">
+      Copied!
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const state = {
+      activeTab: 'scan',
+      lang: 'bilingual', // 'bilingual' | 'en' | 'hi'
+      explainMode: 'full', // 'quick' | 'full'
+      angleMode: 'DEG',
+      dark: false,
+      history: [],
+      graphRange: 10,
+      graphCenter: { x: 0, y: 0 },
+      tracePoint: null,
+      geminiKey: '',
+      currentImageDataUrl: null,
+      pdfDoc: null,
+      pdfPageNum: 1
+    };
+
+    try {
+      const savedHist = localStorage.getItem('mathmate_history');
+      if (savedHist) state.history = JSON.parse(savedHist);
+      const savedDark = localStorage.getItem('mathmate_dark');
+      if (savedDark === 'true') state.dark = true;
+      const savedLang = localStorage.getItem('mathmate_lang');
+      if (savedLang && ['bilingual', 'en', 'hi'].includes(savedLang)) state.lang = savedLang;
+      const savedExp = localStorage.getItem('mathmate_explain_mode');
+      if (savedExp && ['quick', 'full', 'teach'].includes(savedExp)) state.explainMode = savedExp;
+      const savedKey = localStorage.getItem('mathmate_gemini_key');
+      if (savedKey) state.geminiKey = savedKey;
+    } catch (e) {}
+
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem('mathmate_history', JSON.stringify(state.history.slice(0, 30)));
+      } catch (e) {}
+    }
+
+    function addHistory(expr, result) {
+      if (!expr || result === undefined || result === null || Number.isNaN(result)) return;
+      const entry = { expr, result: String(result), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+      if (state.history.length > 0 && state.history[0].expr === entry.expr && state.history[0].result === entry.result) return;
+      state.history.unshift(entry);
+      state.history = state.history.slice(0, 30);
+      saveHistory();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+
+    // ==================== LANGUAGE HELPER ====================
+    function t(en, hi) {
+      if (state.lang === 'en') return en;
+      if (state.lang === 'hi') return hi;
+      return `${en} (${hi})`;
+    }
+
+    const langSelect = document.getElementById('langSelect');
+    langSelect.value = state.lang;
+
+    function updateLangUI() {
+      const badgeMap = { bilingual: 'EN + हिं', en: 'English', hi: 'हिन्दी' };
+      document.getElementById('scanSolBadge').textContent = badgeMap[state.lang];
+      document.getElementById('scanTitle').textContent = t('Camera, Screenshot & PDF Solver', 'कैमरा, स्क्रीनशॉट और PDF सॉल्वर');
+      document.getElementById('scanSub').textContent =
+        state.lang === 'en'
+          ? 'Click a photo, upload screenshot or PDF to solve step-by-step'
+          : state.lang === 'hi'
+          ? 'फोटो खींचें या स्क्रीनशॉट / PDF अपलोड करके स्टेप-बाय-स्टेप हल पाएं'
+          : 'Photo click karein ya screenshot / PDF upload karein';
+      document.getElementById('scanSolTitle').textContent = t('Step-by-Step Solution', 'स्टेप-बाय-स्टेप हल');
+      solveScannedQuestion(false);
+      if (algMode === 'linear') solveLinear();
+      if (algMode === 'quadratic') solveQuadratic();
+      if (algMode === 'system') solveSystem();
+    }
+
+    langSelect.addEventListener('change', (e) => {
+      state.lang = e.target.value;
+      try { localStorage.setItem('mathmate_lang', state.lang); } catch (err) {}
+      updateLangUI();
+    });
+
+    function syncExplainModeUI() {
+      document.querySelectorAll('.exp-mode-btn').forEach((btn) => {
+        const active = btn.dataset.expMode === state.explainMode;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-[var(--text-muted)]', !active);
+      });
+    }
+
+    document.querySelectorAll('.exp-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.explainMode = btn.dataset.expMode;
+        try { localStorage.setItem('mathmate_explain_mode', state.explainMode); } catch (err) {}
+        syncExplainModeUI();
+        solveScannedQuestion(false);
+      });
+    });
+    syncExplainModeUI();
+
+    // ==================== THEME & ANGLE TOGGLES ====================
+    function applyTheme() {
+      const root = document.documentElement;
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      if (state.dark) {
+        root.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        root.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+      try { localStorage.setItem('mathmate_dark', String(state.dark)); } catch (e) {}
+      if (state.activeTab === 'graph') drawGraph();
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      state.dark = !state.dark;
+      applyTheme();
+    });
+
+    document.getElementById('angleToggleBtn').addEventListener('click', (e) => {
+      state.angleMode = state.angleMode === 'DEG' ? 'RAD' : 'DEG';
+      e.target.textContent = state.angleMode;
+      evaluateCalc(false);
+      if (state.activeTab === 'graph') drawGraph();
+    });
+
+    // ==================== TAB NAVIGATION ====================
+    const tabs = ['scan', 'calc', 'algebra', 'graph', 'tools', 'practice'];
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      tabs.forEach((tName) => {
+        const sec = document.getElementById('tab-' + tName);
+        if (tName === tabName) sec.classList.remove('hidden');
+        else sec.classList.add('hidden');
+      });
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isTarget = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-indigo-600', isTarget);
+        btn.classList.toggle('dark:text-indigo-400', isTarget);
+        btn.classList.toggle('font-semibold', isTarget);
+        btn.classList.toggle('text-[var(--text-muted)]', !isTarget);
+        btn.classList.toggle('font-medium', !isTarget);
+      });
+      if (tabName === 'graph') {
+        requestAnimationFrame(drawGraph);
+      }
+    }
+
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ==================== SAFE MATH PARSER & EVALUATOR ====================
+    function factorial(n) {
+      if (n < 0 || !Number.isInteger(n) || n > 170) throw new Error('Factorial needs integer 0..170');
+      let res = 1;
+      for (let i = 2; i <= n; i++) res *= i;
+      return res;
+    }
+
+    function formatNum(num) {
+      if (typeof num !== 'number' || !Number.isFinite(num)) return String(num);
+      const rounded = Math.abs(num) < 1e-12 ? 0 : Number(num.toPrecision(10));
+      return String(rounded);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function makeFracHtml(num, den) {
+      return `<span class="math-frac"><span class="num">${num}</span><span class="frac-slash">/</span><span class="den">${den}</span></span>`;
+    }
+
+    function normalizeMathSymbols(str) {
+      return String(str || '')
+        .replace(/\b(?:square\s+root\s+of|under\s+root|sqrt|root)\s*\(([^)]+)\)/gi, '√($1)')
+        .replace(/\b(?:square\s+root\s+of|under\s+root|sqrt|root)\s+(\d+(?:\.\d+)?|[a-zA-Z])\b/gi, '√$1')
+        .replace(/\bpi\b/gi, 'π')
+        .replace(/\btheta\b/gi, 'θ')
+        .replace(/\balpha\b/gi, 'α')
+        .replace(/\bbeta\b/gi, 'β')
+        .replace(/\binfinity\b/gi, '∞')
+        .replace(/<=/g, '≤')
+        .replace(/>=/g, '≥')
+        .replace(/!=/g, '≠')
+        .replace(/\+-/g, '±');
+    }
+
+    function renderSqrtHtml(text) {
+      return text
+        .replace(/√\(([^)]+)\)/g, '<span class="math-sqrt"><span class="rad">√</span><span class="over">$1</span></span>')
+        .replace(/√(\d+(?:\.\d+)?|[a-zA-Z])/g, '<span class="math-sqrt"><span class="rad">√</span><span class="over">$1</span></span>');
+    }
+
+    function formatMathHtml(str) {
+      let html = escapeHtml(normalizeMathSymbols(str));
+      // 1) Parenthesized fractions like (√3 + 1) / 2 or (a + b)/(c + d)
+      html = html.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, (_, n, d) => makeFracHtml(renderSqrtHtml(n.trim()), renderSqrtHtml(d.trim())));
+      html = html.replace(/\(([^()]+)\)\s*\/\s*(√\([^)]+\)|[√a-zA-Z0-9.²³]+)/g, (_, n, d) => makeFracHtml(renderSqrtHtml(n.trim()), renderSqrtHtml(d.trim())));
+      html = html.replace(/(√\([^)]+\)|[√a-zA-Z0-9.²³]+)\s*\/\s*\(([^()]+)\)/g, (_, n, d) => makeFracHtml(renderSqrtHtml(n.trim()), renderSqrtHtml(d.trim())));
+      // 2) Simple fractions like 4/6, √3/2, 21/2, x/2 (avoiding URLs)
+      html = html.replace(/(^|[\s=(,:+\-×÷])(-?(?:√\([^)]+\)|√\d+|[a-zA-Z0-9.²³]+))\s*\/\s*(√\([^)]+\)|√\d+|[a-zA-Z0-9.²³]+)(?=[\s).,;:!?।]|$)/g, (_, pre, n, d) => `${pre}${makeFracHtml(renderSqrtHtml(n), renderSqrtHtml(d))}`);
+      // 3) Remaining standalone square roots
+      html = renderSqrtHtml(html);
+      return html;
+    }
+
+    function compileExpression(rawExpr, allowX = false) {
+      let expr = (rawExpr || '').trim();
+      if (!expr) throw new Error('Empty expression');
+      expr = expr
+        .replace(/°/g, '')
+        .replace(/²/g, '^2')
+        .replace(/³/g, '^3')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/π/g, 'pi')
+        .replace(/√\(/g, 'sqrt(')
+        .replace(/\b(sin|cos|tan|sec|csc|cosec|cot)\^(\d+)\(([^()]+)\)/gi, '($1($3))^$2');
+
+      expr = expr.replace(/(\d+(?:\.\d+)?|\([^()]+\))!/g, 'fact($1)');
+      expr = expr.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+      expr = expr
+        .replace(/(\d)(x|pi|e|sin|cos|tan|sec|csc|cosec|cot|sqrt|log|ln|abs)\b/gi, '$1*$2')
+        .replace(/(\d)\(/g, '$1*(')
+        .replace(/\)(x|\d|pi|e|sin|cos|tan|sec|csc|cosec|cot|sqrt|log|ln|abs)/gi, ')*$1')
+        .replace(/\)\(/g, ')*(');
+
+      if (allowX) {
+        expr = expr.replace(/\b(x)\b/gi, 'x');
+      }
+      expr = expr.replace(/\^/g, '**');
+
+      const stripped = expr
+        .replace(/\b(sin|cos|tan|sec|csc|cosec|cot|asin|acos|atan|sqrt|cbrt|log|ln|abs|fact|gcd|lcm|pi|e)\b/gi, '')
+        .replace(allowX ? /\bx\b/g : /$^/, '')
+        .replace(/[0-9+\-*/().,\s*]/g, '');
+      if (stripped.length > 0) {
+        throw new Error('Unsupported symbol: ' + stripped[0]);
+      }
+
+      const toRad = (v) => (state.angleMode === 'DEG' ? (v * Math.PI) / 180 : v);
+      const fromRad = (v) => (state.angleMode === 'DEG' ? (v * 180) / Math.PI : v);
+
+      const scope = {
+        sin: (v) => Math.sin(toRad(v)),
+        cos: (v) => Math.cos(toRad(v)),
+        tan: (v) => Math.tan(toRad(v)),
+        sec: (v) => 1 / Math.cos(toRad(v)),
+        csc: (v) => 1 / Math.sin(toRad(v)),
+        cosec: (v) => 1 / Math.sin(toRad(v)),
+        cot: (v) => 1 / Math.tan(toRad(v)),
+        asin: (v) => fromRad(Math.asin(v)),
+        acos: (v) => fromRad(Math.acos(v)),
+        atan: (v) => fromRad(Math.atan(v)),
+        cbrt: (v) => Math.cbrt(v),
+        sqrt: (v) => {
+          if (v < 0) throw new Error('Square root of negative number');
+          return Math.sqrt(v);
+        },
+        log: (v) => Math.log10(v),
+        ln: (v) => Math.log(v),
+        abs: (v) => Math.abs(v),
+        fact: factorial,
+        gcd: (a, b) => gcd(Math.round(a), Math.round(b)),
+        lcm: (a, b) => Math.abs(Math.round(a) * Math.round(b)) / gcd(Math.round(a), Math.round(b)),
+        pi: Math.PI,
+        e: Math.E
+      };
+
+      const argNames = allowX ? ['x', ...Object.keys(scope)] : Object.keys(scope);
+      const argVals = Object.values(scope);
+      const fn = new Function(...argNames, '"use strict"; return (' + expr + ');');
+      return {
+        normalized: expr,
+        eval: (xVal = 0) => (allowX ? fn(xVal, ...argVals) : fn(...argVals))
+      };
+    }
+
+    // ==================== SCAN: CAMERA / SCREENSHOT / PDF + OCR + SOLVER ====================
+    const scanPreviewWrap = document.getElementById('scanPreviewWrap');
+    const scanPreviewImg = document.getElementById('scanPreviewImg');
+    const pdfPreviewCanvas = document.getElementById('pdfPreviewCanvas');
+    const pdfControls = document.getElementById('pdfControls');
+    const ocrProgressWrap = document.getElementById('ocrProgressWrap');
+    const ocrStatusText = document.getElementById('ocrStatusText');
+    const ocrPctText = document.getElementById('ocrPctText');
+    const ocrProgressBar = document.getElementById('ocrProgressBar');
+    const scanQuestionInput = document.getElementById('scanQuestionInput');
+    const scanCandidatesWrap = document.getElementById('scanCandidatesWrap');
+    const scanCandidatesList = document.getElementById('scanCandidatesList');
+    const geminiKeyInput = document.getElementById('geminiKeyInput');
+    const aiKeyStatusBadge = document.getElementById('aiKeyStatusBadge');
+
+    function refreshAiKeyBadge() {
+      if (state.geminiKey) {
+        aiKeyStatusBadge.textContent = 'Ready';
+        aiKeyStatusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-semibold';
+        geminiKeyInput.value = state.geminiKey;
+      } else {
+        aiKeyStatusBadge.textContent = 'Not set';
+        aiKeyStatusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800';
+      }
+    }
+    refreshAiKeyBadge();
+
+    document.getElementById('saveGeminiKeyBtn').addEventListener('click', () => {
+      const k = geminiKeyInput.value.trim();
+      state.geminiKey = k;
+      try { localStorage.setItem('mathmate_gemini_key', k); } catch (e) {}
+      refreshAiKeyBadge();
+      showToast(k ? 'AI Vision Key saved!' : 'AI Vision Key cleared');
+    });
+
+    function extractMathCandidates(text) {
+      const cleaned = (text || '')
+        .replace(/[−–—]/g, '-')
+        .replace(/[×✕]/g, '*')
+        .replace(/[÷]/g, '/')
+        .replace(/²/g, '^2')
+        .replace(/³/g, '^3');
+      const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const candidates = [];
+      lines.forEach((line) => {
+        if (/[0-9]/.test(line) && /[=+\-*/^%]|sqrt|sin|cos|tan|of/i.test(line)) {
+          candidates.push(line.replace(/^Q?\d+[.)]\s*/i, '').trim());
+        }
+      });
+      return [...new Set(candidates)].slice(0, 6);
+    }
+
+    function renderCandidates(list) {
+      if (!list || list.length === 0) {
+        scanCandidatesWrap.classList.add('hidden');
+        return;
+      }
+      scanCandidatesWrap.classList.remove('hidden');
+      scanCandidatesList.innerHTML = list
+        .map((c) => `<button type="button" data-cand="${escapeHtml(c)}" class="scan-cand text-[11px] font-mono-math px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">${escapeHtml(c)}</button>`)
+        .join('');
+      document.querySelectorAll('.scan-cand').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          scanQuestionInput.value = btn.dataset.cand;
+          solveScannedQuestion(true);
+        });
+      });
+    }
+
+    async function runOcrOnSource(source) {
+      if (typeof Tesseract === 'undefined') {
+        showToast('OCR library loading or offline — type question manually');
+        return;
+      }
+      ocrProgressWrap.classList.remove('hidden');
+      ocrStatusText.textContent = t('Scanning text...', 'टेक्स्ट स्कैन हो रहा है...');
+      ocrPctText.textContent = '0%';
+      ocrProgressBar.style.width = '5%';
+      try {
+        const res = await Tesseract.recognize(source, 'eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const pct = Math.round(m.progress * 100);
+              ocrPctText.textContent = pct + '%';
+              ocrProgressBar.style.width = pct + '%';
+            }
+          }
+        });
+        const rawText = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+        const candidates = extractMathCandidates(rawText);
+        if (candidates.length > 0) {
+          scanQuestionInput.value = candidates[0];
+          renderCandidates(candidates);
+          solveScannedQuestion(true);
+        } else if (rawText) {
+          scanQuestionInput.value = rawText.split(/\r?\n/)[0];
+          renderCandidates([]);
+          solveScannedQuestion(false);
+        } else {
+          showToast(t('No text detected — edit manually or use AI Vision', 'टेक्स्ट नहीं मिला — मैनुअली लिखें'));
+        }
+      } catch (err) {
+        showToast('OCR failed — you can type or use AI Vision');
+      } finally {
+        setTimeout(() => ocrProgressWrap.classList.add('hidden'), 600);
+      }
+    }
+
+    function handleImageFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.currentImageDataUrl = ev.target.result;
+        state.pdfDoc = null;
+        scanPreviewWrap.classList.remove('hidden');
+        scanPreviewImg.src = state.currentImageDataUrl;
+        scanPreviewImg.classList.remove('hidden');
+        pdfPreviewCanvas.classList.add('hidden');
+        pdfControls.classList.add('hidden');
+        runOcrOnSource(state.currentImageDataUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('cameraInput').addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+    document.getElementById('imageInput').addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+
+    // Paste screenshot from clipboard
+    window.addEventListener('paste', (e) => {
+      if (state.activeTab !== 'scan') return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          handleImageFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    // PDF Upload & Rendering
+    async function renderPdfPage(num) {
+      if (!state.pdfDoc) return;
+      state.pdfPageNum = num;
+      const page = await state.pdfDoc.getPage(num);
+      const viewport = page.getViewport({ scale: 1.5 });
+      pdfPreviewCanvas.width = viewport.width;
+      pdfPreviewCanvas.height = viewport.height;
+      const ctx = pdfPreviewCanvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      state.currentImageDataUrl = pdfPreviewCanvas.toDataURL('image/png');
+      document.getElementById('pdfPageLabel').textContent = `Page ${num} / ${state.pdfDoc.numPages}`;
+
+      // Try text layer first (fast!), fallback to OCR
+      const textContent = await page.getTextContent();
+      const pageText = textContent.items.map((it) => it.str).join(' ');
+      const candidates = extractMathCandidates(textContent.items.map((it) => it.str).join('\n'));
+      if (candidates.length > 0) {
+        scanQuestionInput.value = candidates[0];
+        renderCandidates(candidates);
+        solveScannedQuestion(true);
+      } else if (pageText.trim().length > 5) {
+        scanQuestionInput.value = pageText.trim().slice(0, 140);
+        renderCandidates([]);
+      } else {
+        runOcrOnSource(state.currentImageDataUrl);
+      }
+    }
+
+    document.getElementById('pdfInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof pdfjsLib === 'undefined') {
+        showToast('PDF viewer unavailable');
+        return;
+      }
+      try {
+        const buf = await file.arrayBuffer();
+        state.pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        scanPreviewWrap.classList.remove('hidden');
+        scanPreviewImg.classList.add('hidden');
+        pdfPreviewCanvas.classList.remove('hidden');
+        pdfControls.classList.remove('hidden');
+        await renderPdfPage(1);
+      } catch (err) {
+        showToast('Could not read PDF');
+      }
+    });
+
+    document.getElementById('pdfPrevBtn').addEventListener('click', () => {
+      if (state.pdfDoc && state.pdfPageNum > 1) renderPdfPage(state.pdfPageNum - 1);
+    });
+    document.getElementById('pdfNextBtn').addEventListener('click', () => {
+      if (state.pdfDoc && state.pdfPageNum < state.pdfDoc.numPages) renderPdfPage(state.pdfPageNum + 1);
+    });
+
+    // Sample Demo Image Generator
+    document.getElementById('scanDemoBtn').addEventListener('click', () => {
+      const c = document.createElement('canvas');
+      c.width = 560;
+      c.height = 180;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('Q1. 2x + 5 = 19', 36, 72);
+      ctx.fillText('Q2. x^2 - 5x + 6 = 0', 36, 130);
+      state.currentImageDataUrl = c.toDataURL('image/png');
+      state.pdfDoc = null;
+      scanPreviewWrap.classList.remove('hidden');
+      scanPreviewImg.src = state.currentImageDataUrl;
+      scanPreviewImg.classList.remove('hidden');
+      pdfPreviewCanvas.classList.add('hidden');
+      pdfControls.classList.add('hidden');
+      renderCandidates(['2x + 5 = 19', 'x^2 - 5x + 6 = 0']);
+      scanQuestionInput.value = '2x + 5 = 19';
+      solveScannedQuestion(true);
+    });
+
+    document.getElementById('scanClearBtn').addEventListener('click', () => {
+      scanQuestionInput.value = '';
+      state.currentImageDataUrl = null;
+      state.pdfDoc = null;
+      scanPreviewWrap.classList.add('hidden');
+      scanCandidatesWrap.classList.add('hidden');
+      document.getElementById('scanAnswerBox').textContent = '';
+      document.getElementById('scanStepsList').innerHTML = '';
+    });
+
+    // Built-in Bilingual Step-by-Step Math Solver for Scanned & Typed Text
+    function detectVariable(str) {
+      const cleaned = str.replace(/\b(sin|cos|tan|sec|csc|cosec|cot|asin|acos|atan|sqrt|log|ln|abs|pi)\b/gi, '');
+      const m = cleaned.match(/[a-zA-Z]/);
+      return m ? m[0].toLowerCase() : 'x';
+    }
+
+    function parsePolySide(side, varName) {
+      const v = varName || 'x';
+      let norm = side
+        .replace(/\s+/g, '')
+        .toLowerCase()
+        .replace(/([+-]?\d*(?:\.\d+)?)\(([^()]+)\)/g, (_, m, inner) => {
+          const factor = (m === '' || m === '+') ? 1 : (m === '-' ? -1 : Number(m));
+          if (Number.isNaN(factor)) return `${m}(${inner})`;
+          return inner.replace(/-/g, '+-').split('+').filter(Boolean).map((t) => {
+            const tm = t.match(/^([+-]?\d*(?:\.\d+)?)(.*)$/);
+            if (!tm) return t;
+            const c = (tm[1] === '' || tm[1] === '+') ? 1 : (tm[1] === '-' ? -1 : Number(tm[1]));
+            const prod = factor * c;
+            return (prod >= 0 ? '+' : '') + prod + tm[2];
+          }).join('');
+        })
+        .replace(/\*\*2/g, '^2')
+        .replace(/\*/g, '')
+        .replace(/-/g, '+-');
+      const terms = norm.split('+').filter(Boolean);
+      let a = 0, b = 0, c = 0;
+      const quadRe = new RegExp(`^([+-]?\\d*(?:\\.\\d+)?)${v}\\^2$`);
+      const linRe = new RegExp(`^([+-]?\\d*(?:\\.\\d+)?)${v}$`);
+      for (const term of terms) {
+        if (quadRe.test(term)) {
+          const coef = term.replace(new RegExp(`${v}\\^2$`), '');
+          a += (coef === '' || coef === '+') ? 1 : (coef === '-' ? -1 : Number(coef));
+        } else if (linRe.test(term)) {
+          const coef = term.replace(new RegExp(`${v}$`), '');
+          b += (coef === '' || coef === '+') ? 1 : (coef === '-' ? -1 : Number(coef));
+        } else if (!Number.isNaN(Number(term))) {
+          c += Number(term);
+        } else {
+          return null;
+        }
+      }
+      return { a, b, c };
+    }
+
+    function solveTrigEquation(lhs, rhs) {
+      const m = lhs.replace(/\s+/g, '').match(/^([+-]?\d*(?:\.\d+)?)\*?(sin|cos|tan)\(([a-zA-Zθ])\)$/i);
+      if (!m) return null;
+      const coefStr = m[1];
+      const coef = (coefStr === '' || coefStr === '+') ? 1 : (coefStr === '-' ? -1 : Number(coefStr));
+      const fn = m[2].toLowerCase();
+      const v = m[3];
+      let targetVal;
+      try {
+        targetVal = compileExpression(rhs, false).eval() / coef;
+      } catch (e) {
+        return null;
+      }
+      if (!Number.isFinite(targetVal)) return null;
+      if ((fn === 'sin' || fn === 'cos') && (targetVal < -1 || targetVal > 1)) {
+        return {
+          ansText: t('No real solution', 'कोई वास्तविक हल नहीं'),
+          steps: [t(`${fn}(${v}) = ${formatNum(targetVal)} is outside [-1, 1]`, `${fn}(${v}) का मान [-1, 1] के बाहर है`)]
+        };
+      }
+      const rad = fn === 'sin' ? Math.asin(targetVal) : fn === 'cos' ? Math.acos(targetVal) : Math.atan(targetVal);
+      const ans = state.angleMode === 'DEG' ? (rad * 180) / Math.PI : rad;
+      const unit = state.angleMode === 'DEG' ? '°' : ' rad';
+      const steps = [
+        t(`Given: ${lhs} = ${rhs}`, `दिया है: ${lhs} = ${rhs}`),
+        t(`Isolate trig function: ${fn}(${v}) = ${formatNum(targetVal)}`, `${fn}(${v}) = ${formatNum(targetVal)}`),
+        t(`Apply inverse ${fn}⁻¹(${formatNum(targetVal)}) in ${state.angleMode} mode`, `${state.angleMode} मोड में प्रतिलोम ${fn}⁻¹(${formatNum(targetVal)}) निकालें`),
+        t(`${v} = ${formatNum(ans)}${unit}`, `${v} = ${formatNum(ans)}${unit}`)
+      ];
+      return { ansText: `${v} = ${formatNum(ans)}${unit}`, steps };
+    }
+
+    function solveEquationText(norm) {
+      const parts = norm.split('=');
+      if (parts.length !== 2) return null;
+      const lhs = parts[0].trim();
+      const rhs = parts[1].trim();
+
+      const trigRes = solveTrigEquation(lhs, rhs);
+      if (trigRes) return trigRes;
+
+      const v = detectVariable(norm);
+      const L = parsePolySide(lhs, v);
+      const R = parsePolySide(rhs, v);
+      if (!L || !R) return null;
+
+      const a = L.a - R.a;
+      const b = L.b - R.b;
+      const c = L.c - R.c;
+
+      // Quadratic: a != 0
+      if (Math.abs(a) > 1e-12) {
+        const D = b * b - 4 * a * c;
+        const isFull = state.explainMode === 'full' || state.explainMode === 'teach';
+        const steps = [
+          t(`Standard form: ${formatNum(a)}${v}² ${b >= 0 ? '+ ' + formatNum(b) : '- ' + formatNum(Math.abs(b))}${v} ${c >= 0 ? '+ ' + formatNum(c) : '- ' + formatNum(Math.abs(c))} = 0`, `मानक रूप: ${formatNum(a)}${v}² ${b >= 0 ? '+ ' + formatNum(b) : '- ' + formatNum(Math.abs(b))}${v} ${c >= 0 ? '+ ' + formatNum(c) : '- ' + formatNum(Math.abs(c))} = 0`)
+        ];
+        if (isFull) {
+          steps.push(t(`Compare with a${v}² + b${v} + c = 0 → a = ${formatNum(a)}, b = ${formatNum(b)}, c = ${formatNum(c)}`, `a${v}² + b${v} + c = 0 से तुलना करने पर: a = ${formatNum(a)}, b = ${formatNum(b)}, c = ${formatNum(c)}`));
+        }
+        steps.push(t(`Discriminant Δ = b² - 4ac = (${formatNum(b)})² - 4(${formatNum(a)})(${formatNum(c)}) = ${formatNum(b * b)} - (${formatNum(4 * a * c)}) = ${formatNum(D)}`, `विविक्तकर Δ = b² - 4ac = ${formatNum(b * b)} - (${formatNum(4 * a * c)}) = ${formatNum(D)}`));
+        let ansText = '';
+        if (D > 0) {
+          const sqrtD = Math.sqrt(D);
+          const x1 = (-b + sqrtD) / (2 * a);
+          const x2 = (-b - sqrtD) / (2 * a);
+          if (isFull) {
+            steps.push(t(`Since Δ > 0, there are 2 distinct real roots. Quadratic formula: ${v} = (-b ± √Δ) / 2a`, `चूँकि Δ > 0 है, इसलिए 2 अलग वास्तविक मूल होंगे। श्रीधराचार्य सूत्र: ${v} = (-b ± √Δ) / 2a`));
+            steps.push(t(`Substitute values: ${v} = (${formatNum(-b)} ± √${formatNum(D)}) / ${formatNum(2 * a)} = (${formatNum(-b)} ± ${formatNum(sqrtD)}) / ${formatNum(2 * a)}`, `मान रखने पर: ${v} = (${formatNum(-b)} ± ${formatNum(sqrtD)}) / ${formatNum(2 * a)}`));
+            steps.push(t(`First root (+): ${v}₁ = (${formatNum(-b + sqrtD)}) / ${formatNum(2 * a)} = ${formatNum(x1)}`, `पहला मूल (+): ${v}₁ = ${formatNum(x1)}`));
+            steps.push(t(`Second root (-): ${v}₂ = (${formatNum(-b - sqrtD)}) / ${formatNum(2 * a)} = ${formatNum(x2)}`, `दूसरा मूल (-): ${v}₂ = ${formatNum(x2)}`));
+          } else {
+            steps.push(t(`Apply formula: ${v} = (-b ± √Δ) / 2a → ${v}₁ = ${formatNum(x1)}, ${v}₂ = ${formatNum(x2)}`, `सूत्र लगाएं: ${v}₁ = ${formatNum(x1)}, ${v}₂ = ${formatNum(x2)}`));
+          }
+          ansText = `${v}₁ = ${formatNum(x1)}, ${v}₂ = ${formatNum(x2)}`;
+        } else if (D === 0) {
+          const x = -b / (2 * a);
+          steps.push(t(`Δ = 0 → Repeated root: ${v} = -b / 2a = ${formatNum(-b)} / ${formatNum(2 * a)} = ${formatNum(x)}`, `Δ = 0 → समान मूल: ${v} = ${formatNum(x)}`));
+          ansText = `${v} = ${formatNum(x)}`;
+        } else {
+          const rp = formatNum(-b / (2 * a));
+          const ip = formatNum(Math.sqrt(-D) / Math.abs(2 * a));
+          steps.push(t(`Δ < 0 → Complex roots: ${rp} ± ${ip}i`, `Δ < 0 → काल्पनिक मूल: ${rp} ± ${ip}i`));
+          ansText = `${v} = ${rp} ± ${ip}i`;
+        }
+        return { ansText, steps };
+      }
+
+      // Linear: a == 0
+      const isFull = state.explainMode === 'full' || state.explainMode === 'teach';
+      const steps = [
+        t(`Given equation: ${lhs} = ${rhs}`, `दिया गया समीकरण: ${lhs} = ${rhs}`)
+      ];
+      if (isFull) {
+        steps.push(t(`Simplify both sides: Left = ${formatNum(L.b)}${v} ${L.c >= 0 ? '+ ' + formatNum(L.c) : '- ' + formatNum(Math.abs(L.c))}, Right = ${formatNum(R.b)}${v} ${R.c >= 0 ? '+ ' + formatNum(R.c) : '- ' + formatNum(Math.abs(R.c))}`, `दोनों पक्ष सरल करें: बायां = ${formatNum(L.b)}${v} ${L.c >= 0 ? '+ ' + formatNum(L.c) : '- ' + formatNum(Math.abs(L.c))}, दायां = ${formatNum(R.b)}${v} ${R.c >= 0 ? '+ ' + formatNum(R.c) : '- ' + formatNum(Math.abs(R.c))}`));
+      }
+      steps.push(t(`Move ${v} terms to LHS & constants to RHS: (${formatNum(L.b)} - ${formatNum(R.b)})${v} = ${formatNum(R.c)} - (${formatNum(L.c)}) → ${formatNum(b)}${v} = ${formatNum(-c)}`, `${v} वाले पद बाईं ओर और संख्याएं दाईं ओर ले जाएं: ${formatNum(b)}${v} = ${formatNum(-c)}`));
+      if (Math.abs(b) < 1e-12) {
+        const msg = Math.abs(c) < 1e-12 ? t('Infinite solutions', 'अनंत हल') : t('No solution', 'कोई हल नहीं');
+        steps.push(msg);
+        return { ansText: msg, steps };
+      }
+      const xVal = -c / b;
+      steps.push(t(`Divide both sides by ${formatNum(b)}: ${v} = ${formatNum(-c)} / ${formatNum(b)} = ${formatNum(xVal)}`, `दोनों पक्षों को ${formatNum(b)} से भाग दें: ${v} = ${formatNum(xVal)}`));
+      if (isFull) {
+        const checkL = formatNum(L.b * xVal + L.c);
+        const checkR = formatNum(R.b * xVal + R.c);
+        steps.push(t(`Verify (जांच): Put ${v} = ${formatNum(xVal)} → LHS = ${checkL}, RHS = ${checkR} (Equal ✓)`, `जांच: ${v} = ${formatNum(xVal)} रखने पर बायां पक्ष = ${checkL}, दायां पक्ष = ${checkR} ✓`));
+      }
+      if (state.explainMode === 'teach') {
+        steps.unshift(t(`👨‍🏫 Teacher: Our goal is to get "${v}" alone on one side by doing the exact same operation on both sides.`, `👨‍🏫 टीचर: हमारा लक्ष्य "${v}" को अकेला करना है—इसके लिए दोनों पक्षों में बराबर बदलाव करते हैं।`));
+        steps.push(t(`💡 Common Mistake: When moving a number across "=", always flip its sign (+ becomes −, × becomes ÷).`, `💡 ध्यान रखें: "=" के दूसरी तरफ ले जाने पर चिह्न हमेशा उलट जाता है (+ का −, × का ÷)।`));
+      }
+      return { ansText: `${v} = ${formatNum(xVal)}`, steps };
+    }
+
+    function solveScannedQuestion(record = false) {
+      const raw = scanQuestionInput.value.trim();
+      const ansBox = document.getElementById('scanAnswerBox');
+      const stepsList = document.getElementById('scanStepsList');
+      if (!raw) {
+        ansBox.textContent = '';
+        stepsList.innerHTML = `<li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Upload a photo/PDF or type a math question above.', 'ऊपर फोटो/PDF अपलोड करें या सवाल लिखें।'))}</li>`;
+        return;
+      }
+
+      const norm = normalizeSpokenMath(raw)
+        .replace(/[−–—]/g, '-')
+        .replace(/[×✕]/g, '*')
+        .replace(/[÷]/g, '/')
+        .replace(/²/g, '^2')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      // 0. Arithmetic Progression (AP) Solver: "a=5 d=3 n=23 an=?" or "AP: 2, 5, 8, 11"
+      const isApKeyVal = /\b(?:a|d|n|an|sn)\s*=\s*[-\d.?]+/i.test(norm) && (/\bd\s*=/.test(norm.toLowerCase()) || /\ban\s*=/.test(norm.toLowerCase()) || /\bsn\s*=/.test(norm.toLowerCase()));
+      const isApSeq = /^ap\s*[:\-]/i.test(norm);
+      if (isApKeyVal || isApSeq) {
+        const isTeach = state.explainMode === 'teach';
+        const isFull = state.explainMode === 'full' || isTeach;
+        let aVal = null, dVal = null, nVal = null, anVal = null, snVal = null;
+        if (isApSeq) {
+          const nums = norm.replace(/^ap\s*[:\-]/i, '').split(/[\s,;]+/).map(Number).filter((x) => !Number.isNaN(x));
+          if (nums.length >= 3) {
+            aVal = nums[0];
+            dVal = nums[1] - nums[0];
+            nVal = nums.length;
+          }
+        } else {
+          const getParam = (k) => {
+            const m = norm.match(new RegExp(`\\b${k}\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?)`, 'i'));
+            return m ? parseFloat(m[1]) : null;
+          };
+          aVal = getParam('a');
+          dVal = getParam('d');
+          nVal = getParam('n');
+          anVal = getParam('an');
+          snVal = getParam('sn');
+        }
+
+        const steps = [];
+        if (isTeach) {
+          steps.push(t('👨‍🏫 Teacher Note: In an Arithmetic Progression (AP), every next term increases or decreases by a fixed number called Common Difference (d).', '👨‍🏫 टीचर नोट: समांतर श्रेणी (AP) में हर अगला पद एक निश्चित संख्या से बढ़ता या घटता है, जिसे सार्व अंतर (d) कहते हैं।'));
+        }
+
+        // Case 1: Find an & Sn given a, d, n
+        if (aVal !== null && dVal !== null && nVal !== null) {
+          const an = aVal + (nVal - 1) * dVal;
+          const sn = (nVal / 2) * (2 * aVal + (nVal - 1) * dVal);
+          if (isFull) {
+            steps.push(t(`Given: First term (a) = ${formatNum(aVal)}, Common difference (d) = ${formatNum(dVal)}, Number of terms (n) = ${formatNum(nVal)}`, `दिया है: पहला पद (a) = ${formatNum(aVal)}, सार्व अंतर (d) = ${formatNum(dVal)}, पदों की संख्या (n) = ${formatNum(nVal)}`));
+          }
+          steps.push(t(`Formula for nth term: aₙ = a + (n - 1) × d`, `nवें पद का सूत्र: aₙ = a + (n - 1) × d`));
+          steps.push(t(`Substitute values: a_${formatNum(nVal)} = ${formatNum(aVal)} + (${formatNum(nVal)} - 1) × ${formatNum(dVal)} = ${formatNum(aVal)} + ${formatNum(nVal - 1)} × ${formatNum(dVal)}`, `मान रखने पर: a_${formatNum(nVal)} = ${formatNum(aVal)} + (${formatNum(nVal - 1)}) × ${formatNum(dVal)}`));
+          steps.push(t(`Calculate: a_${formatNum(nVal)} = ${formatNum(aVal)} + (${formatNum((nVal - 1) * dVal)}) = ${formatNum(an)}`, `गणना करने पर: a_${formatNum(nVal)} = ${formatNum(aVal)} + (${formatNum((nVal - 1) * dVal)}) = ${formatNum(an)}`));
+          steps.push(t(`Sum of ${formatNum(nVal)} terms: Sₙ = (n / 2) × [2a + (n - 1)d] = ${formatNum(sn)}`, `${formatNum(nVal)} पदों का योग: Sₙ = (n / 2) × [2a + (n - 1)d] = ${formatNum(sn)}`));
+          if (isTeach) {
+            steps.push(t(`💡 Tip: Remember why we use (n - 1) and not n: to reach the nth term from the 1st term, you only take (n - 1) jumps of size d!`, `💡 ट्रिक: (n - 1) इसलिए लेते हैं क्योंकि पहले पद से nवें पद तक पहुँचने के लिए केवल (n - 1) बार d जोड़ना पड़ता है!`));
+          }
+          const ans = `aₙ = ${formatNum(an)}, Sₙ = ${formatNum(sn)}`;
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${ans}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, ans);
+          return;
+        }
+
+        // Case 2: Find n given a, d, an
+        if (aVal !== null && dVal !== null && anVal !== null && Math.abs(dVal) > 1e-12) {
+          const nRes = (anVal - aVal) / dVal + 1;
+          steps.push(t(`Formula: aₙ = a + (n - 1)d → ${formatNum(anVal)} = ${formatNum(aVal)} + (n - 1)(${formatNum(dVal)})`, `सूत्र: aₙ = a + (n - 1)d → ${formatNum(anVal)} = ${formatNum(aVal)} + (n - 1)(${formatNum(dVal)})`));
+          steps.push(t(`(n - 1) = (${formatNum(anVal)} - ${formatNum(aVal)}) / ${formatNum(dVal)} = ${formatNum((anVal - aVal) / dVal)}`, `(n - 1) = ${formatNum((anVal - aVal) / dVal)}`));
+          steps.push(t(`n = ${formatNum(nRes)}`, `n = ${formatNum(nRes)}`));
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: n = ${formatNum(nRes)}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `n = ${formatNum(nRes)}`);
+          return;
+        }
+      }
+
+      // 1. Check Percentage ("15% of 240")
+      const pctMatch = norm.match(/^(-?\d+(?:\.\d+)?)\s*%\s*(?:of|ka|का)\s*(-?\d+(?:\.\d+)?)$/i);
+      if (pctMatch) {
+        const p = parseFloat(pctMatch[1]);
+        const total = parseFloat(pctMatch[2]);
+        const res = (p / 100) * total;
+        const steps = [
+          t(`Given: ${p}% of ${total}`, `दिया है: ${total} का ${p}%`),
+          t(`Convert percentage to fraction: (${p} / 100) × ${total}`, `प्रतिशत को भिन्न में बदलें: (${p} / 100) × ${total}`),
+          t(`Multiply: ${formatNum(p / 100)} × ${total} = ${formatNum(res)}`, `गुणा करें: ${formatNum(p / 100)} × ${total} = ${formatNum(res)}`)
+        ];
+        ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${formatNum(res)}`);
+        stepsList.innerHTML = steps.map((s) => `<li>${formatMathHtml(s)}</li>`).join('');
+        if (record) addHistory(raw, formatNum(res));
+        return;
+      }
+
+      // 2. Check Equation (=)
+      if (norm.includes('=')) {
+        const eqRes = solveEquationText(norm);
+        if (eqRes) {
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${eqRes.ansText}`);
+          stepsList.innerHTML = eqRes.steps.map((s) => `<li>${formatMathHtml(s)}</li>`).join('');
+          if (record) addHistory(raw, eqRes.ansText);
+          return;
+        }
+      }
+
+      // 3. Arithmetic / Scientific Expression
+      try {
+        const compiled = compileExpression(norm, false);
+        const val = compiled.eval();
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          const formatted = formatNum(val);
+          const steps = [
+            t(`Expression: ${norm}`, `व्यंजक: ${norm}`),
+            t(`Evaluate following BODMAS / order of operations (${state.angleMode} mode)`, `BODMAS नियम से हल करें (${state.angleMode} मोड)`),
+            t(`Final Value = ${formatted}`, `अंतिम मान = ${formatted}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${formatted}`);
+          stepsList.innerHTML = steps.map((s) => `<li>${formatMathHtml(s)}</li>`).join('');
+          if (record) addHistory(norm, formatted);
+          return;
+        }
+      } catch (e) {}
+
+      // 3B. Class 1-12 Offline Engine: Polynomial Factorization, Calculus (d/dx, ∫), nCr/nPr, Inequalities, 2x2 System
+      // A) 2x2 System separated by comma or semicolon: "2x + 3y = 13, x - y = -1"
+      if (norm.includes('=') && (norm.includes(',') || norm.includes(';'))) {
+        const eqs = norm.split(/[;,]/).map((q) => q.trim()).filter(Boolean);
+        if (eqs.length === 2 && eqs[0].includes('=') && eqs[1].includes('=')) {
+          const parse2V = (eq) => {
+            const [L, R] = eq.split('=');
+            const side = (st) => {
+              let cX = 0, cY = 0, cC = 0;
+              const terms = st.replace(/\s+/g, '').toLowerCase().replace(/-/g, '+-').split('+').filter(Boolean);
+              for (const tm of terms) {
+                if (/x$/.test(tm)) { const k = tm.slice(0, -1); cX += (k === '' || k === '+') ? 1 : (k === '-' ? -1 : Number(k)); }
+                else if (/y$/.test(tm)) { const k = tm.slice(0, -1); cY += (k === '' || k === '+') ? 1 : (k === '-' ? -1 : Number(k)); }
+                else if (!Number.isNaN(Number(tm))) cC += Number(tm);
+                else return null;
+              }
+              return { x: cX, y: cY, c: cC };
+            };
+            const ls = side(L), rs = side(R);
+            if (!ls || !rs) return null;
+            return { a: ls.x - rs.x, b: ls.y - rs.y, c: rs.c - ls.c };
+          };
+          const e1 = parse2V(eqs[0]), e2 = parse2V(eqs[1]);
+          if (e1 && e2) {
+            const det = e1.a * e2.b - e2.a * e1.b;
+            const detX = e1.c * e2.b - e2.c * e1.b;
+            const detY = e1.a * e2.c - e2.a * e1.c;
+            if (Math.abs(det) > 1e-12) {
+              const xVal = detX / det, yVal = detY / det;
+              const steps = [
+                t(`System: (${eqs[0]}) and (${eqs[1]})`, `समीकरण: (${eqs[0]}) और (${eqs[1]})`),
+                t(`Determinant D = (${e1.a})(${e2.b}) - (${e2.a})(${e1.b}) = ${formatNum(det)}`, `सारणिक D = ${formatNum(det)}`),
+                t(`Dx = ${formatNum(detX)}, Dy = ${formatNum(detY)}`, `Dx = ${formatNum(detX)}, Dy = ${formatNum(detY)}`),
+                t(`x = Dx/D = ${formatNum(xVal)}, y = Dy/D = ${formatNum(yVal)}`, `x = ${formatNum(xVal)}, y = ${formatNum(yVal)}`)
+              ];
+              const ans = `x = ${formatNum(xVal)}, y = ${formatNum(yVal)}`;
+              ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${ans}`);
+              stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+              if (record) addHistory(raw, ans);
+              return;
+            }
+          }
+        }
+      }
+
+      // B) Linear Inequality: <, >, <=, >=, ≤, ≥
+      const ineqMatch = norm.match(/^(.+?)(<=|>=|≤|≥|<|>)(.+)$/);
+      if (ineqMatch) {
+        const lhs = ineqMatch[1].trim(), op = ineqMatch[2], rhs = ineqMatch[3].trim();
+        const v = detectVariable(norm);
+        const L = parsePolySide(lhs, v), R = parsePolySide(rhs, v);
+        if (L && R && Math.abs(L.a - R.a) < 1e-12) {
+          const b = L.b - R.b, c = R.c - L.c;
+          if (Math.abs(b) > 1e-12) {
+            const flipMap = { '<': '>', '>': '<', '<=': '>=', '>=': '<=', '≤': '≥', '≥': '≤' };
+            const finalOp = b < 0 ? (flipMap[op] || op) : op;
+            const val = c / b;
+            const steps = [
+              t(`Inequality: ${lhs} ${op} ${rhs}`, `असमिका: ${lhs} ${op} ${rhs}`),
+              t(`Simplify: ${formatNum(b)}${v} ${op} ${formatNum(c)}`, `सरल करें: ${formatNum(b)}${v} ${op} ${formatNum(c)}`),
+              b < 0 ? t(`Divide by negative (${formatNum(b)}) → inequality sign flips to ${finalOp}`, `ऋणात्मक संख्या (${formatNum(b)}) से भाग देने पर चिह्न बदलकर ${finalOp} हो जाता है`) : t(`Divide by ${formatNum(b)}`, `${formatNum(b)} से भाग दें`),
+              `${v} ${finalOp} ${formatNum(val)}`
+            ];
+            ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${v} ${finalOp} ${formatNum(val)}`);
+            stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+            if (record) addHistory(raw, `${v} ${finalOp} ${formatNum(val)}`);
+            return;
+          }
+        }
+      }
+
+      // C) Permutations & Combinations: 5C2 or 5P2
+      const combMatch = norm.match(/^(\d+)\s*([CPcp])\s*(\d+)$/);
+      if (combMatch) {
+        const n = parseInt(combMatch[1], 10), type = combMatch[2].toUpperCase(), r = parseInt(combMatch[3], 10);
+        if (n >= r && r >= 0 && n <= 170) {
+          const res = type === 'C' ? factorial(n) / (factorial(r) * factorial(n - r)) : factorial(n) / factorial(n - r);
+          const formula = type === 'C' ? `nCr = n! / (r!(n-r)!)` : `nPr = n! / (n-r)!`;
+          const steps = [
+            t(`Formula: ${formula}`, `सूत्र: ${formula}`),
+            t(`Substitute n = ${n}, r = ${r}`, `n = ${n}, r = ${r} रखने पर`),
+            `${n}${type}${r} = ${formatNum(res)}`
+          ];
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${formatNum(res)}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, formatNum(res));
+          return;
+        }
+      }
+
+      // D) Class 11-12 Symbolic Derivative: d/dx(...) or diff(...) or derivative of ...
+      const diffMatch = norm.match(/^(?:d\/dx|diff|derivative\s+of)\s*\(?(.+?)\)?$/i);
+      if (diffMatch) {
+        const body = diffMatch[1].trim();
+        const v = detectVariable(body);
+        const terms = body.replace(/\s+/g, '').replace(/-/g, '+-').split('+').filter(Boolean);
+        const derivTerms = [];
+        const stepLines = [t(`Differentiate term-by-term with respect to ${v} (Power Rule: d/d${v}[${v}ⁿ] = n·${v}ⁿ⁻¹)`, `${v} के सापेक्ष अवकलन करें (Power Rule: d/d${v}[${v}ⁿ] = n·${v}ⁿ⁻¹)`)];
+        let ok = terms.length > 0;
+        for (const tm of terms) {
+          if (/^([+-]?\d*(?:\.\d+)?)\*?sin\(([a-zA-Z])\)$/i.test(tm)) {
+            const m = tm.match(/^([+-]?\d*(?:\.\d+)?)\*?sin\(([a-zA-Z])\)$/i);
+            const k = (m[1] === '' || m[1] === '+') ? 1 : (m[1] === '-' ? -1 : Number(m[1]));
+            derivTerms.push(`${k === 1 ? '' : k === -1 ? '-' : k}cos(${m[2]})`);
+            stepLines.push(`d/d${v}[${tm}] = ${k === 1 ? '' : k === -1 ? '-' : k}cos(${m[2]})`);
+          } else if (/^([+-]?\d*(?:\.\d+)?)\*?cos\(([a-zA-Z])\)$/i.test(tm)) {
+            const m = tm.match(/^([+-]?\d*(?:\.\d+)?)\*?cos\(([a-zA-Z])\)$/i);
+            const k = (m[1] === '' || m[1] === '+') ? 1 : (m[1] === '-' ? -1 : Number(m[1]));
+            derivTerms.push(`${-k === 1 ? '' : -k === -1 ? '-' : -k}sin(${m[2]})`);
+            stepLines.push(`d/d${v}[${tm}] = ${-k === 1 ? '' : -k === -1 ? '-' : -k}sin(${m[2]})`);
+          } else {
+            const pm = tm.match(new RegExp(`^([+-]?\\d*(?:\\.\\d+)?)\\*?${v}(?:\\^([+-]?\\d+))?$`, 'i'));
+            if (pm) {
+              const k = (pm[1] === '' || pm[1] === '+') ? 1 : (pm[1] === '-' ? -1 : Number(pm[1]));
+              const p = pm[2] ? parseInt(pm[2], 10) : 1;
+              const nk = k * p, np = p - 1;
+              let out = np === 0 ? `${formatNum(nk)}` : np === 1 ? `${formatNum(nk)}${v}` : `${formatNum(nk)}${v}^${np}`;
+              derivTerms.push(out);
+              stepLines.push(`d/d${v}[${tm}] = ${out}`);
+            } else if (!Number.isNaN(Number(tm))) {
+              stepLines.push(`d/d${v}[${tm}] = 0`);
+            } else { ok = false; }
+          }
+        }
+        if (ok) {
+          const finalDeriv = derivTerms.length ? derivTerms.join(' + ').replace(/\+\s*-/g, '- ') : '0';
+          ansBox.innerHTML = formatMathHtml(`${t('Derivative', 'अवकलज')}: ${finalDeriv}`);
+          stepsList.innerHTML = stepLines.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, finalDeriv);
+          return;
+        }
+      }
+
+      // E) Class 12 Symbolic Indefinite Integral: integrate(...) or ∫(...)dx
+      const intMatch = norm.match(/^(?:∫|integrate|integral\s+of)\s*\(?(.+?)\)?(?:\s*d[a-zA-Z])?$/i);
+      if (intMatch) {
+        const body = intMatch[1].trim();
+        const v = detectVariable(body);
+        const terms = body.replace(/\s+/g, '').replace(/-/g, '+-').split('+').filter(Boolean);
+        const intTerms = [];
+        const stepLines = [t(`Integrate term-by-term (Power Rule: ∫${v}ⁿ d${v} = ${v}ⁿ⁺¹ / (n+1))`, `समाकलन करें (Power Rule: ∫${v}ⁿ d${v} = ${v}ⁿ⁺¹ / (n+1))`)];
+        let ok = terms.length > 0;
+        for (const tm of terms) {
+          const pm = tm.match(new RegExp(`^([+-]?\\d*(?:\\.\\d+)?)\\*?${v}(?:\\^(\d+))?$`, 'i'));
+          if (pm) {
+            const k = (pm[1] === '' || pm[1] === '+') ? 1 : (pm[1] === '-' ? -1 : Number(pm[1]));
+            const p = pm[2] ? parseInt(pm[2], 10) : 1;
+            const np = p + 1;
+            const coef = k / np;
+            const coefStr = Number.isInteger(coef) ? (coef === 1 ? '' : coef === -1 ? '-' : formatNum(coef)) : `(${formatNum(k)}/${np})`;
+            const out = `${coefStr}${v}^${np}`;
+            intTerms.push(out);
+            stepLines.push(`∫(${tm})d${v} = ${out}`);
+          } else if (!Number.isNaN(Number(tm))) {
+            const k = Number(tm);
+            const out = `${formatNum(k)}${v}`;
+            intTerms.push(out);
+            stepLines.push(`∫(${tm})d${v} = ${out}`);
+          } else { ok = false; }
+        }
+        if (ok) {
+          const finalInt = (intTerms.length ? intTerms.join(' + ').replace(/\+\s*-/g, '- ') : '0') + ' + C';
+          ansBox.innerHTML = formatMathHtml(`${t('Integral', 'समाकलन')}: ${finalInt}`);
+          stepsList.innerHTML = stepLines.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, finalInt);
+          return;
+        }
+      }
+
+      // F) Polynomial Factorization & Roots WITHOUT '=' (e.g. x² + 7x + 10 or 2x² - 5x - 3)
+      if (!norm.includes('=')) {
+        const v = detectVariable(norm);
+        const poly = parsePolySide(norm, v);
+        if (poly && Math.abs(poly.a) > 1e-12) {
+          const { a, b, c } = poly;
+          const D = b * b - 4 * a * c;
+          const steps = [
+            t(`Quadratic polynomial: ${formatNum(a)}${v}² ${b >= 0 ? '+ ' + formatNum(b) : '- ' + formatNum(Math.abs(b))}${v} ${c >= 0 ? '+ ' + formatNum(c) : '- ' + formatNum(Math.abs(c))}`, `द्विघात बहुपद: ${formatNum(a)}${v}² ${b >= 0 ? '+ ' + formatNum(b) : '- ' + formatNum(Math.abs(b))}${v} ${c >= 0 ? '+ ' + formatNum(c) : '- ' + formatNum(Math.abs(c))}`),
+            t(`Compare with a${v}² + b${v} + c → a = ${formatNum(a)}, b = ${formatNum(b)}, c = ${formatNum(c)}`, `a = ${formatNum(a)}, b = ${formatNum(b)}, c = ${formatNum(c)}`),
+            t(`Discriminant Δ = b² - 4ac = ${formatNum(D)}`, `विविक्तकर Δ = b² - 4ac = ${formatNum(D)}`)
+          ];
+          let ansText = '';
+          if (D >= 0) {
+            const r1 = (-b + Math.sqrt(D)) / (2 * a);
+            const r2 = (-b - Math.sqrt(D)) / (2 * a);
+            const f1 = r1 === 0 ? v : `(${v} ${r1 > 0 ? '- ' + formatNum(r1) : '+ ' + formatNum(Math.abs(r1))})`;
+            const f2 = r2 === 0 ? v : `(${v} ${r2 > 0 ? '- ' + formatNum(r2) : '+ ' + formatNum(Math.abs(r2))})`;
+            const lead = a === 1 ? '' : formatNum(a);
+            const factored = `${lead}${f1}${f2}`;
+            steps.push(t(`Zeroes (Roots): ${v} = ${formatNum(r1)}, ${formatNum(r2)}`, `शून्यक (मूल): ${v} = ${formatNum(r1)}, ${formatNum(r2)}`));
+            steps.push(t(`Factorized form: ${factored}`, `गुणनखंड रूप: ${factored}`));
+            ansText = `${factored}  (${v} = ${formatNum(r1)}, ${formatNum(r2)})`;
+          } else {
+            const rp = formatNum(-b / (2 * a)), ip = formatNum(Math.sqrt(-D) / Math.abs(2 * a));
+            steps.push(t(`Δ < 0 → Cannot factorize over real numbers; complex roots: ${rp} ± ${ip}i`, `Δ < 0 → वास्तविक गुणनखंड संभव नहीं; काल्पनिक मूल: ${rp} ± ${ip}i`));
+            ansText = `${v} = ${rp} ± ${ip}i`;
+          }
+          ansBox.innerHTML = formatMathHtml(`${t('Factorized / Roots', 'गुणनखंड / मूल')}: ${ansText}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, ansText);
+          return;
+        }
+      }
+
+      // 4. Fallback message if complex word problem
+      ansBox.textContent = t('Complex / Word Problem Detected', 'जटिल / शब्द समस्या');
+      stepsList.innerHTML = `
+        <li>${escapeHtml(t('Simplify the text into an equation (e.g. 2x + 5 = 15) above, OR', 'ऊपर सवाल को समीकरण (जैसे 2x + 5 = 15) के रूप में लिखें, या'))}</li>
+        <li>${escapeHtml(t('Add your Gemini API Key in AI Vision Settings and tap "AI Vision Solve" for full photo/word-problem solving.', 'फोटो/वर्ड प्रॉब्लम के लिए AI Vision Settings में Gemini API Key डालकर "AI Vision Solve" दबाएं।'))}</li>
+      `;
+    }
+
+    // Optional AI Vision Solve via Gemini Public CORS API
+    async function solveWithAiVision() {
+      const typedKey = geminiKeyInput.value.trim();
+      if (!state.geminiKey && typedKey) {
+        state.geminiKey = typedKey;
+        try { localStorage.setItem('mathmate_gemini_key', typedKey); } catch (e) {}
+        refreshAiKeyBadge();
+      }
+      if (!state.geminiKey) {
+        const det = document.getElementById('aiKeyDetails');
+        if (det) {
+          det.open = true;
+          det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        geminiKeyInput.focus();
+        showToast(t('Paste your free Gemini API Key below & tap Save', 'नीचे अपनी Gemini API Key पेस्ट करके Save दबाएं'));
+        return;
+      }
+      const questionText = scanQuestionInput.value.trim();
+      if (!state.currentImageDataUrl && !questionText) {
+        showToast('Upload a photo/PDF or type a question');
+        return;
+      }
+
+      const ansBox = document.getElementById('scanAnswerBox');
+      const stepsList = document.getElementById('scanStepsList');
+      ansBox.textContent = t('Solving with AI Vision...', 'AI Vision से हल हो रहा है...');
+      stepsList.innerHTML = `<li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Analyzing image and generating step-by-step explanation...', 'इमेज का विश्लेषण और स्टेप-बाय-स्टेप हल तैयार हो रहा है...'))}</li>`;
+
+      const expPrompt = state.explainMode === 'teach'
+        ? 'Act like a warm, patient school teacher teaching a student personally: 1) Explain the core concept in simple everyday words, 2) Explain WHY each step is done, 3) Show every intermediate step clearly, 4) Warn about 1 common mistake and share a quick memory trick.'
+        : state.explainMode === 'full'
+        ? 'Give a FULL detailed textbook explanation: 1) Concept/Formula used, 2) Every intermediate calculation step with reasoning, 3) Quick check/exam tip.'
+        : 'Give concise numbered steps.';
+      const langPrompt =
+        state.lang === 'hi'
+          ? 'Explain every step clearly in Hindi (हिन्दी देवनागरी).'
+          : state.lang === 'en'
+          ? 'Explain every step clearly in English.'
+          : 'Explain every step in Bilingual format (English + simple Hindi/Hinglish together).';
+
+      const parts = [
+        {
+          text: `You are a helpful math tutor. Solve the math problem shown in the image or text below step by step. ${expPrompt} ${langPrompt} IMPORTANT: Do NOT use LaTeX, dollar signs ($), backslashes (\\frac, \\sqrt, \\times), or markdown asterisks (**). Always use proper math symbols (√ like √3, π, θ, °, ×, ÷, ±, ≤, ≥, ≠, ², ³) — NEVER write words like "root" or "sqrt" instead of √. Return plain text with "Answer: ..." on the first line followed by numbered steps.`
+        }
+      ];
+      if (questionText) parts.push({ text: `Question text: ${questionText}` });
+      if (state.currentImageDataUrl) {
+        const match = state.currentImageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (match) {
+          parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+        }
+      }
+
+      let modelsToTry = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+      try {
+        const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiKey)}`);
+        if (listResp.ok) {
+          const listJson = await listResp.json();
+          const available = (listJson.models || [])
+            .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+            .map((m) => m.name.replace(/^models\//, ''))
+            .filter((id) => /flash|hydrogen|lite/i.test(id) && !/tts|image|audio|embedding|robotics/i.test(id));
+          if (available.length > 0) {
+            // Prefer newest flash/lite/hydrogen models first
+            available.sort((a, b) => b.localeCompare(a));
+            modelsToTry = [...new Set([...available, ...modelsToTry])];
+          }
+        }
+      } catch (e) {}
+
+      let lastError = null;
+      let data = null;
+      for (const modelId of modelsToTry.slice(0, 6)) {
+        try {
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(state.geminiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts }] })
+            }
+          );
+          const json = await resp.json();
+          if (resp.ok) {
+            data = json;
+            break;
+          }
+          const errMsg = (json && json.error && json.error.message) || 'API error';
+          lastError = new Error(errMsg);
+          if (!/no longer available|not found|not supported|deprecated|quota|limit/i.test(errMsg) && resp.status !== 404 && resp.status !== 429) {
+            break;
+          }
+        } catch (err) {
+          lastError = err;
+          break;
+        }
+      }
+
+      if (!data) {
+        // Auto-fallback to built-in offline solver if question is solvable offline!
+        if (questionText) {
+          const prevAns = ansBox.textContent;
+          solveScannedQuestion(true);
+          if (ansBox.textContent && !/Complex|जटिल|Error/i.test(ansBox.textContent)) {
+            const note = document.createElement('li');
+            note.className = 'list-none text-[11px] text-emerald-700 dark:text-emerald-400 pt-1';
+            note.textContent = t('⚡ Solved offline (AI network unavailable from this file link).', '⚡ ऑफलाइन हल किया गया (इस फ़ाइल लिंक से AI नेटवर्क ब्लॉक था)।');
+            stepsList.appendChild(note);
+            return;
+          }
+        }
+        ansBox.textContent = t('AI Network Blocked / Unavailable', 'AI नेटवर्क उपलब्ध नहीं है');
+        stepsList.innerHTML = `<li class="list-none text-rose-500">${escapeHtml((lastError && lastError.message) || 'Failed to fetch')}</li><li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Tip: On Android, opening HTML via content:// blocks internet APIs. Use the blue "Solve Step-by-Step" button for equations, or open via Chrome/local server.', 'सुझाव: Android में content:// से खोलने पर इंटरनेट API ब्लॉक हो सकती है। समीकरण के लिए नीला "Solve Step-by-Step" बटन दबाएं।'))}</li>`;
+        return;
+      }
+
+      function cleanMathOutput(txt) {
+        return (txt || '')
+          .replace(/\$\$([^$]+)\$\$/g, '$1')
+          .replace(/\$([^$]+)\$/g, '$1')
+          .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2')
+          .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+          .replace(/\\times/g, '×')
+          .replace(/\\div/g, '÷')
+          .replace(/\\pm/g, '±')
+          .replace(/\\leq/g, '≤')
+          .replace(/\\geq/g, '≥')
+          .replace(/\\neq/g, '≠')
+          .replace(/\\pi/g, 'π')
+          .replace(/\\cdot/g, '·')
+          .replace(/\\[a-zA-Z]+/g, '')
+          .replace(/\*\*([^*]+)\*\*/g, '$1')
+          .replace(/\*/g, '×')
+          .replace(/\^2\b/g, '²')
+          .replace(/\^3\b/g, '³')
+          .replace(/[{}]/g, '')
+          .replace(/^\d+\.\s*/, '')
+          .trim();
+      }
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const lines = reply.split(/\r?\n/).map((l) => cleanMathOutput(l)).filter(Boolean);
+      ansBox.innerHTML = formatMathHtml(lines[0] || t('AI Solution', 'AI हल'));
+      stepsList.innerHTML = lines
+        .slice(1)
+        .map((l) => `<li>${formatMathHtml(l)}</li>`)
+        .join('');
+      addHistory(questionText || 'Photo/PDF Question', ansBox.textContent);
+    }
+
+    document.getElementById('scanSolveBtn').addEventListener('click', () => solveScannedQuestion(true));
+    document.getElementById('scanAiSolveBtn').addEventListener('click', solveWithAiVision);
+
+    // ==================== CALCULATOR LOGIC ====================
+    const calcInput = document.getElementById('calcInput');
+    const calcResult = document.getElementById('calcResult');
+    const calcError = document.getElementById('calcError');
+    const calcStepsList = document.getElementById('calcStepsList');
+
+    function evaluateCalc(recordHistory = false) {
+      const raw = calcInput.value.trim();
+      calcError.classList.add('hidden');
+      if (!raw) {
+        calcResult.textContent = '0';
+        calcStepsList.innerHTML = '<div class="text-[var(--text-muted)]">Enter an expression to see steps.</div>';
+        return;
+      }
+      if (raw.includes('=')) {
+        const normEq = raw.replace(/[−–—]/g, '-').replace(/²/g, '^2').trim();
+        const eqRes = solveEquationText(normEq);
+        if (eqRes) {
+          calcResult.textContent = eqRes.ansText;
+          calcStepsList.innerHTML = eqRes.steps.map((st, idx) => `<div>${idx + 1}. ${escapeHtml(st)}</div>`).join('');
+          if (recordHistory) addHistory(raw, eqRes.ansText);
+          return;
+        }
+      }
+      try {
+        const compiled = compileExpression(raw, false);
+        const val = compiled.eval();
+        if (typeof val !== 'number' || !Number.isFinite(val)) {
+          throw new Error('Undefined or infinite result');
+        }
+        const formatted = formatNum(val);
+        calcResult.textContent = formatted;
+        calcStepsList.innerHTML = `
+          <div>1. Input: <span class="text-indigo-600 dark:text-indigo-400">${escapeHtml(raw)}</span></div>
+          <div>2. Mode: ${state.angleMode} | Parsed: <span class="text-[var(--text-muted)]">${escapeHtml(compiled.normalized)}</span></div>
+          <div>3. Result: <span class="font-bold text-emerald-600 dark:text-emerald-400">${formatted}</span></div>
+        `;
+        if (recordHistory) addHistory(raw, formatted);
+      } catch (err) {
+        calcResult.textContent = '—';
+        calcError.textContent = err.message || 'Invalid expression';
+        calcError.classList.remove('hidden');
+        calcStepsList.innerHTML = `<div class="text-rose-500">Check syntax: ${escapeHtml(err.message || 'Invalid expression')}</div>`;
+      }
+    }
+
+    calcInput.addEventListener('input', () => evaluateCalc(false));
+    calcInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        evaluateCalc(true);
+      }
+    });
+
+    document.querySelectorAll('.calc-key').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.key;
+        const start = calcInput.selectionStart ?? calcInput.value.length;
+        const end = calcInput.selectionEnd ?? calcInput.value.length;
+        const val = calcInput.value;
+        calcInput.value = val.slice(0, start) + k + val.slice(end);
+        const newPos = start + k.length;
+        calcInput.setSelectionRange(newPos, newPos);
+        evaluateCalc(false);
+      });
+    });
+
+    document.querySelectorAll('.calc-action').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.action;
+        if (act === 'ac') {
+          calcInput.value = '';
+          evaluateCalc(false);
+        } else if (act === 'back') {
+          calcInput.value = calcInput.value.slice(0, -1);
+          evaluateCalc(false);
+        } else if (act === 'eval') {
+          evaluateCalc(true);
+        }
+      });
+    });
+
+    document.getElementById('calcClearBtn').addEventListener('click', () => {
+      calcInput.value = '';
+      evaluateCalc(false);
+    });
+
+    document.getElementById('calcCopyBtn').addEventListener('click', () => {
+      const text = calcResult.textContent;
+      if (!text || text === '—') return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Result copied: ' + text)).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Result copied: ' + text);
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    document.querySelectorAll('.calc-sample').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        calcInput.value = btn.dataset.calcSample;
+        evaluateCalc(true);
+      });
+    });
+
+    // ==================== ALGEBRA SOLVER ====================
+    let algMode = 'linear';
+    document.querySelectorAll('.alg-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        algMode = btn.dataset.algMode;
+        document.querySelectorAll('.alg-mode-btn').forEach((b) => {
+          const active = b.dataset.algMode === algMode;
+          b.classList.toggle('bg-[var(--bg-card)]', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-indigo-600', active);
+          b.classList.toggle('dark:text-indigo-400', active);
+          b.classList.toggle('text-[var(--text-muted)]', !active);
+        });
+        ['linear', 'quadratic', 'system'].forEach((m) => {
+          document.getElementById('alg-' + m).classList.toggle('hidden', m !== algMode);
+        });
+        if (algMode === 'linear') solveLinear();
+        if (algMode === 'quadratic') solveQuadratic();
+        if (algMode === 'system') solveSystem();
+      });
+    });
+
+    function renderAlgOutput(badge, answer, steps) {
+      document.getElementById('algBadge').textContent = badge;
+      document.getElementById('algAnswer').innerHTML = formatMathHtml(answer);
+      const list = document.getElementById('algSteps');
+      list.innerHTML = steps.map((s) => `<li>${formatMathHtml(s)}</li>`).join('');
+    }
+
+    function solveLinear() {
+      const a = parseFloat(document.getElementById('linA').value);
+      const b = parseFloat(document.getElementById('linB').value);
+      const c = parseFloat(document.getElementById('linC').value);
+      if ([a, b, c].some(Number.isNaN)) {
+        renderAlgOutput('Input needed', 'Enter valid numbers', [t('Fill in coefficients a, b, and c.', 'a, b, और c के मान भरें।')]);
+        return;
+      }
+      if (a === 0) {
+        if (b === c) {
+          renderAlgOutput('Identity', t('Infinite solutions', 'अनंत हल'), [`${b} = ${c}`]);
+        } else {
+          renderAlgOutput('No Solution', t('No solution', 'कोई हल नहीं'), [`0·x + ${b} = ${c}`]);
+        }
+        return;
+      }
+      const rhs = c - b;
+      const x = rhs / a;
+      const steps = [
+        t(`Start with: ${a}x ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)} = ${c}`, `दिया है: ${a}x ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)} = ${c}`),
+        t(`Subtract ${b} from both sides: ${a}x = ${formatNum(rhs)}`, `दोनों पक्षों से ${b} घटाने पर: ${a}x = ${formatNum(rhs)}`),
+        t(`Divide by ${a}: x = ${formatNum(rhs)} / ${a} = ${formatNum(x)}`, `${a} से भाग देने पर: x = ${formatNum(x)}`)
+      ];
+      renderAlgOutput(t('Solved', 'हल'), `x = ${formatNum(x)}`, steps);
+      addHistory(`${a}x + (${b}) = ${c}`, `x = ${formatNum(x)}`);
+    }
+
+    function solveQuadratic() {
+      const a = parseFloat(document.getElementById('quadA').value);
+      const b = parseFloat(document.getElementById('quadB').value);
+      const c = parseFloat(document.getElementById('quadC').value);
+      if ([a, b, c].some(Number.isNaN)) {
+        renderAlgOutput('Input needed', 'Enter valid numbers', [t('Fill in coefficients a, b, and c.', 'a, b, और c के मान भरें।')]);
+        return;
+      }
+      if (a === 0) {
+        renderAlgOutput('Not Quadratic', 'a cannot be 0', [t('Use Linear tab when a = 0.', 'a = 0 के लिए Linear टैब चुनें।')]);
+        return;
+      }
+      const D = b * b - 4 * a * c;
+      const vx = -b / (2 * a);
+      const vy = a * vx * vx + b * vx + c;
+      const steps = [
+        t(`Equation: ${a}x² ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)}x ${c >= 0 ? '+ ' + c : '- ' + Math.abs(c)} = 0`, `समीकरण: ${a}x² ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)}x ${c >= 0 ? '+ ' + c : '- ' + Math.abs(c)} = 0`),
+        t(`Discriminant Δ = b² - 4ac = ${formatNum(D)}`, `विविक्तकर Δ = b² - 4ac = ${formatNum(D)}`),
+        t(`Vertex at (${formatNum(vx)}, ${formatNum(vy)})`, `शीर्ष बिंदु: (${formatNum(vx)}, ${formatNum(vy)})`)
+      ];
+
+      if (D > 0) {
+        const sqrtD = Math.sqrt(D);
+        const x1 = (-b + sqrtD) / (2 * a);
+        const x2 = (-b - sqrtD) / (2 * a);
+        steps.push(t(`Two real roots: x₁ = ${formatNum(x1)}, x₂ = ${formatNum(x2)}`, `दो वास्तविक मूल: x₁ = ${formatNum(x1)}, x₂ = ${formatNum(x2)}`));
+        renderAlgOutput(t('2 Real Roots', '2 वास्तविक मूल'), `x₁ = ${formatNum(x1)}, x₂ = ${formatNum(x2)}`, steps);
+        addHistory(`${a}x² + ${b}x + ${c} = 0`, `x = ${formatNum(x1)}, ${formatNum(x2)}`);
+      } else if (D === 0) {
+        const x = -b / (2 * a);
+        steps.push(t(`One repeated root: x = ${formatNum(x)}`, `एक समान मूल: x = ${formatNum(x)}`));
+        renderAlgOutput(t('1 Real Root', '1 वास्तविक मूल'), `x = ${formatNum(x)}`, steps);
+        addHistory(`${a}x² + ${b}x + ${c} = 0`, `x = ${formatNum(x)}`);
+      } else {
+        const realPart = formatNum(-b / (2 * a));
+        const imagPart = formatNum(Math.sqrt(-D) / Math.abs(2 * a));
+        steps.push(t(`Complex roots: (${realPart} ± ${imagPart}i)`, `काल्पनिक मूल: (${realPart} ± ${imagPart}i)`));
+        renderAlgOutput(t('Complex Roots', 'काल्पनिक मूल'), `x = ${realPart} ± ${imagPart}i`, steps);
+        addHistory(`${a}x² + ${b}x + ${c} = 0`, `${realPart} ± ${imagPart}i`);
+      }
+    }
+
+    function solveSystem() {
+      const a1 = parseFloat(document.getElementById('sysA1').value);
+      const b1 = parseFloat(document.getElementById('sysB1').value);
+      const c1 = parseFloat(document.getElementById('sysC1').value);
+      const a2 = parseFloat(document.getElementById('sysA2').value);
+      const b2 = parseFloat(document.getElementById('sysB2').value);
+      const c2 = parseFloat(document.getElementById('sysC2').value);
+      if ([a1, b1, c1, a2, b2, c2].some(Number.isNaN)) {
+        renderAlgOutput('Input needed', 'Enter valid numbers', [t('Fill in all 6 coefficients.', 'सभी 6 गुणांक भरें।')]);
+        return;
+      }
+      const det = a1 * b2 - a2 * b1;
+      const detX = c1 * b2 - c2 * b1;
+      const detY = a1 * c2 - a2 * c1;
+      const steps = [
+        `Eq 1: ${a1}x + ${b1}y = ${c1}`,
+        `Eq 2: ${a2}x + ${b2}y = ${c2}`,
+        t(`Determinant D = a₁b₂ - a₂b₁ = ${formatNum(det)}`, `सारणिक D = ${formatNum(det)}`)
+      ];
+      if (det === 0) {
+        if (detX === 0 && detY === 0) {
+          steps.push(t('Dependent lines (infinite solutions).', 'अनंत हल।'));
+          renderAlgOutput('Infinite', t('Infinite solutions', 'अनंत हल'), steps);
+        } else {
+          steps.push(t('Parallel lines (no solution).', 'कोई हल नहीं।'));
+          renderAlgOutput('Parallel', t('No solution', 'कोई हल नहीं'), steps);
+        }
+        return;
+      }
+      const x = detX / det;
+      const y = detY / det;
+      steps.push(`Dx = ${formatNum(detX)}, Dy = ${formatNum(detY)}`);
+      steps.push(t(`x = Dx / D = ${formatNum(x)}, y = Dy / D = ${formatNum(y)}`, `x = ${formatNum(x)}, y = ${formatNum(y)}`));
+      renderAlgOutput(t('Unique Solution', 'अद्वितीय हल'), `x = ${formatNum(x)}, y = ${formatNum(y)}`, steps);
+      addHistory(`System (${a1}x+${b1}y=${c1})`, `(${formatNum(x)}, ${formatNum(y)})`);
+    }
+
+    document.getElementById('solveLinearBtn').addEventListener('click', solveLinear);
+    document.getElementById('solveQuadBtn').addEventListener('click', solveQuadratic);
+    document.getElementById('solveSysBtn').addEventListener('click', solveSystem);
+
+    // ==================== GRAPH PLOTTER ====================
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphExprInput = document.getElementById('graphExpr');
+    const graphError = document.getElementById('graphError');
+    const graphReadout = document.getElementById('graphReadout');
+    let compiledGraphFn = null;
+
+    function drawGraph() {
+      const rect = graphCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(260, rect.width);
+      const h = Math.max(220, rect.height);
+      graphCanvas.width = w * dpr;
+      graphCanvas.height = h * dpr;
+      const ctx = graphCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = state.dark ? '#0f172a' : '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+
+      const xRange = state.graphRange;
+      const yRange = (xRange * h) / w;
+      const xMin = state.graphCenter.x - xRange;
+      const xMax = state.graphCenter.x + xRange;
+      const yMin = state.graphCenter.y - yRange;
+      const yMax = state.graphCenter.y + yRange;
+
+      document.getElementById('graphRangeLabel').textContent = `x: [${formatNum(xMin)}, ${formatNum(xMax)}]`;
+
+      const toPxX = (x) => ((x - xMin) / (xMax - xMin)) * w;
+      const toPxY = (y) => h - ((y - yMin) / (yMax - yMin)) * h;
+
+      const step = xRange <= 4 ? 0.5 : xRange <= 12 ? 1 : xRange <= 30 ? 2 : 5;
+      ctx.strokeStyle = state.dark ? '#1e293b' : '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let gx = Math.ceil(xMin / step) * step; gx <= xMax; gx += step) {
+        const px = toPxX(gx);
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+        ctx.stroke();
+      }
+      for (let gy = Math.ceil(yMin / step) * step; gy <= yMax; gy += step) {
+        const py = toPxY(gy);
+        ctx.beginPath();
+        ctx.moveTo(0, py);
+        ctx.lineTo(w, py);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = state.dark ? '#475569' : '#94a3b8';
+      ctx.lineWidth = 1.5;
+      if (yMin <= 0 && yMax >= 0) {
+        const ay = toPxY(0);
+        ctx.beginPath();
+        ctx.moveTo(0, ay);
+        ctx.lineTo(w, ay);
+        ctx.stroke();
+      }
+      if (xMin <= 0 && xMax >= 0) {
+        const ax = toPxX(0);
+        ctx.beginPath();
+        ctx.moveTo(ax, 0);
+        ctx.lineTo(ax, h);
+        ctx.stroke();
+      }
+
+      graphError.classList.add('hidden');
+      try {
+        compiledGraphFn = compileExpression(graphExprInput.value, true);
+      } catch (err) {
+        compiledGraphFn = null;
+        graphError.textContent = err.message || 'Invalid function';
+        graphError.classList.remove('hidden');
+        return;
+      }
+
+      ctx.strokeStyle = '#4f46e5';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      let started = false;
+      let prevPy = null;
+      const samples = Math.min(600, Math.floor(w * 2));
+      for (let i = 0; i <= samples; i++) {
+        const x = xMin + (i / samples) * (xMax - xMin);
+        let y;
+        try {
+          y = compiledGraphFn.eval(x);
+        } catch (e) {
+          started = false;
+          continue;
+        }
+        if (typeof y !== 'number' || !Number.isFinite(y)) {
+          started = false;
+          continue;
+        }
+        const px = toPxX(x);
+        const py = toPxY(y);
+        if (prevPy !== null && Math.abs(py - prevPy) > h * 0.9) {
+          started = false;
+        }
+        if (!started) {
+          ctx.moveTo(px, py);
+          started = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+        prevPy = py;
+      }
+      ctx.stroke();
+
+      if (state.tracePoint) {
+        const { x, y } = state.tracePoint;
+        if (Number.isFinite(y)) {
+          const px = toPxX(x);
+          const py = toPxY(y);
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.arc(px, py, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function handleGraphPointer(clientX) {
+      if (!compiledGraphFn) return;
+      const rect = graphCanvas.getBoundingClientRect();
+      const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const xRange = state.graphRange;
+      const xMin = state.graphCenter.x - xRange;
+      const xMax = state.graphCenter.x + xRange;
+      const x = xMin + (relX / rect.width) * (xMax - xMin);
+      try {
+        const y = compiledGraphFn.eval(x);
+        state.tracePoint = { x, y };
+        graphReadout.textContent = `x = ${formatNum(Number(x.toFixed(2)))}, y = ${Number.isFinite(y) ? formatNum(Number(y.toFixed(3))) : 'undef'}`;
+        drawGraph();
+      } catch (e) {}
+    }
+
+    graphCanvas.addEventListener('pointerdown', (e) => handleGraphPointer(e.clientX));
+    graphCanvas.addEventListener('pointermove', (e) => {
+      if (e.buttons > 0) handleGraphPointer(e.clientX);
+    });
+
+    document.getElementById('graphPlotBtn').addEventListener('click', () => {
+      state.tracePoint = null;
+      drawGraph();
+    });
+    document.getElementById('graphZoomIn').addEventListener('click', () => {
+      state.graphRange = Math.max(2, state.graphRange / 1.5);
+      drawGraph();
+    });
+    document.getElementById('graphZoomOut').addEventListener('click', () => {
+      state.graphRange = Math.min(100, state.graphRange * 1.5);
+      drawGraph();
+    });
+    document.getElementById('graphReset').addEventListener('click', () => {
+      state.graphRange = 10;
+      state.graphCenter = { x: 0, y: 0 };
+      state.tracePoint = null;
+      graphReadout.textContent = 'Tap graph to trace (x, y)';
+      drawGraph();
+    });
+
+    document.querySelectorAll('.graph-sample').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        graphExprInput.value = btn.dataset.graphSample;
+        state.tracePoint = null;
+        drawGraph();
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'graph') drawGraph();
+    });
+
+    // ==================== GEOMETRY & TOOLS ====================
+    const geoShapeSelect = document.getElementById('geoShape');
+    const geoInputs = document.getElementById('geoInputs');
+    const geoOutput = document.getElementById('geoOutput');
+
+    const shapeConfigs = {
+      circle: { fields: [{ id: 'r', label: 'Radius (r)', val: 7 }] },
+      rectangle: { fields: [{ id: 'l', label: 'Length (l)', val: 12 }, { id: 'w', label: 'Width (w)', val: 5 }] },
+      triangle: { fields: [{ id: 'b', label: 'Base (b)', val: 10 }, { id: 'h', label: 'Height (h)', val: 6 }] },
+      cylinder: { fields: [{ id: 'r', label: 'Radius (r)', val: 4 }, { id: 'h', label: 'Height (h)', val: 10 }] },
+      sphere: { fields: [{ id: 'r', label: 'Radius (r)', val: 5 }] }
+    };
+
+    function renderGeoFields() {
+      const cfg = shapeConfigs[geoShapeSelect.value];
+      geoInputs.innerHTML = cfg.fields.map((f) => `
+        <div>
+          <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">${f.label}</label>
+          <input id="geo_${f.id}" type="number" step="any" min="0" value="${f.val}" class="geo-field w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      `).join('');
+      document.querySelectorAll('.geo-field').forEach((inp) => inp.addEventListener('input', computeGeo));
+      computeGeo();
+    }
+
+    function computeGeo() {
+      const shape = geoShapeSelect.value;
+      const getV = (id) => parseFloat(document.getElementById('geo_' + id)?.value || '0');
+      let lines = [];
+      if (shape === 'circle') {
+        const r = Math.max(0, getV('r'));
+        lines = [
+          `Area (πr²): <strong>${formatNum(Math.PI * r * r)}</strong>`,
+          `Circumference (2πr): <strong>${formatNum(2 * Math.PI * r)}</strong>`
+        ];
+      } else if (shape === 'rectangle') {
+        const l = Math.max(0, getV('l'));
+        const w = Math.max(0, getV('w'));
+        lines = [
+          `Area (l × w): <strong>${formatNum(l * w)}</strong>`,
+          `Perimeter 2(l + w): <strong>${formatNum(2 * (l + w))}</strong>`
+        ];
+      } else if (shape === 'triangle') {
+        const b = Math.max(0, getV('b'));
+        const h = Math.max(0, getV('h'));
+        lines = [
+          `Area (½ × b × h): <strong>${formatNum(0.5 * b * h)}</strong>`
+        ];
+      } else if (shape === 'cylinder') {
+        const r = Math.max(0, getV('r'));
+        const h = Math.max(0, getV('h'));
+        lines = [
+          `Volume (πr²h): <strong>${formatNum(Math.PI * r * r * h)}</strong>`,
+          `Surface Area (2πr(r+h)): <strong>${formatNum(2 * Math.PI * r * (r + h))}</strong>`
+        ];
+      } else if (shape === 'sphere') {
+        const r = Math.max(0, getV('r'));
+        lines = [
+          `Volume (⁴⁄₃πr³): <strong>${formatNum((4 / 3) * Math.PI * r * r * r)}</strong>`,
+          `Surface Area (4πr²): <strong>${formatNum(4 * Math.PI * r * r)}</strong>`
+        ];
+      }
+      geoOutput.innerHTML = lines.map((l) => `<div class="text-xs font-mono-math">${l}</div>`).join('');
+    }
+
+    geoShapeSelect.addEventListener('change', renderGeoFields);
+
+    function updatePct() {
+      const p = parseFloat(document.getElementById('pctVal').value);
+      const tVal = parseFloat(document.getElementById('pctTotal').value);
+      const out = document.getElementById('pctOutput');
+      if (Number.isNaN(p) || Number.isNaN(tVal)) {
+        out.textContent = 'Enter valid numbers';
+        return;
+      }
+      out.textContent = `${p}% of ${tVal} = ${formatNum((p / 100) * tVal)}`;
+    }
+    document.getElementById('pctVal').addEventListener('input', updatePct);
+    document.getElementById('pctTotal').addEventListener('input', updatePct);
+
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b) {
+        const tmp = b;
+        b = a % b;
+        a = tmp;
+      }
+      return a || 1;
+    }
+
+    function updateFrac() {
+      const n = parseInt(document.getElementById('fracNum').value, 10);
+      const d = parseInt(document.getElementById('fracDen').value, 10);
+      const out = document.getElementById('fracOutput');
+      if (Number.isNaN(n) || Number.isNaN(d)) {
+        out.textContent = 'Enter whole numbers';
+        return;
+      }
+      if (d === 0) {
+        out.textContent = 'Denominator cannot be 0';
+        return;
+      }
+      const g = gcd(n, d);
+      const sn = (d < 0 ? -n : n) / g;
+      const sd = Math.abs(d) / g;
+      out.textContent = `${n}/${d} = ${sn}/${sd} (GCD: ${g}, Decimal: ${formatNum(n / d)})`;
+    }
+    document.getElementById('fracNum').addEventListener('input', updateFrac);
+    document.getElementById('fracDen').addEventListener('input', updateFrac);
+
+    // ==================== HISTORY MODAL ====================
+    const historyModal = document.getElementById('historyModal');
+    const historyList = document.getElementById('historyList');
+
+    function renderHistory() {
+      if (state.history.length === 0) {
+        historyList.innerHTML = '<div class="text-center text-xs text-[var(--text-muted)] py-8">No calculations yet.</div>';
+        return;
+      }
+      historyList.innerHTML = state.history.map((item, idx) => `
+        <button type="button" data-hist-idx="${idx}" class="hist-item w-full text-left p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-mono-math text-xs text-[var(--text-muted)] truncate">${escapeHtml(item.expr)}</div>
+            <div class="font-mono-math text-sm font-bold text-indigo-600 dark:text-indigo-400 truncate">= ${escapeHtml(item.result)}</div>
+          </div>
+          <span class="text-[10px] text-[var(--text-muted)] shrink-0">${escapeHtml(item.time)}</span>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.hist-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = state.history[Number(btn.dataset.histIdx)];
+          if (item) {
+            calcInput.value = item.expr;
+            evaluateCalc(false);
+            switchTab('calc');
+            historyModal.classList.add('hidden');
+          }
+        });
+      });
+    }
+
+    document.getElementById('historyOpenBtn').addEventListener('click', () => {
+      renderHistory();
+      historyModal.classList.remove('hidden');
+    });
+    document.getElementById('historyCloseBtn').addEventListener('click', () => {
+      historyModal.classList.add('hidden');
+    });
+    document.getElementById('historyClearBtn').addEventListener('click', () => {
+      state.history = [];
+      saveHistory();
+      renderHistory();
+    });
+    historyModal.addEventListener('click', (e) => {
+      if (e.target === historyModal) historyModal.classList.add('hidden');
+    });
+
+    // ==================== INSTALL HELP MODAL ====================
+    const installModal = document.getElementById('installModal');
+    document.getElementById('installHelpBtn').addEventListener('click', () => {
+      installModal.classList.remove('hidden');
+    });
+    document.getElementById('installCloseBtn').addEventListener('click', () => {
+      installModal.classList.add('hidden');
+    });
+    installModal.addEventListener('click', (e) => {
+      if (e.target === installModal) installModal.classList.add('hidden');
+    });
+
+    // ==================== VOICE COMMAND & READ ALOUD ====================
+    function normalizeSpokenMath(spoken) {
+      let txt = (spoken || '').trim();
+      const replacements = [
+        [/\b(is equal to|equals to|equal to|equals|barabar|बराबर)\b/gi, '='],
+        [/\b(plus|added to|jama|जोड़|धन)\b/gi, '+'],
+        [/\b(minus|subtract|ghata|घटा|ऋण)\b/gi, '-'],
+        [/\b(multiplied by|multiply by|into|times|guna|गुणा)\b/gi, '*'],
+        [/\b(divided by|divide by|over|bhag|भाग|बटा)\b/gi, '/'],
+        [/\b(percent of|percentage of|pratishat|प्रतिशत)\b/gi, '% of'],
+        [/\b(percent)\b/gi, '%'],
+        [/\b(squared|square|varg|वर्ग)\b/gi, '^2'],
+        [/\b(cubed|cube|ghan|घन)\b/gi, '^3'],
+        [/\b(square root of|under root|root of|root|vargmul|वर्गमूल)\s*(\d+(?:\.\d+)?|[a-zA-Z])/gi, 'sqrt($2)'],
+        [/\b(sine|sign)\s*(\d+(?:\.\d+)?|[a-zA-Z])/gi, 'sin($2)'],
+        [/\b(cosine|cos)\s*(\d+(?:\.\d+)?|[a-zA-Z])/gi, 'cos($2)'],
+        [/\b(tangent|tan)\s*(\d+(?:\.\d+)?|[a-zA-Z])/gi, 'tan($2)'],
+        [/\b(degree|degrees|डिग्री)\b/gi, '°']
+      ];
+      for (const [re, rep] of replacements) {
+        txt = txt.replace(re, rep);
+      }
+      if (/^[0-9a-zA-Z\s+\-*/^=.()%°]+$/.test(txt) && txt.length < 60) {
+        txt = txt.replace(/\s+/g, ' ').trim();
+      }
+      return txt;
+    }
+
+    const voiceInputBtn = document.getElementById('voiceInputBtn');
+    const voiceBtnLabel = document.getElementById('voiceBtnLabel');
+    let activeRecognition = null;
+
+    voiceInputBtn.addEventListener('click', () => {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        scanQuestionInput.focus();
+        showToast(t('Use your phone keyboard 🎙️ mic here', 'यहाँ अपने कीबोर्ड का 🎙️ माइक इस्तेमाल करें'));
+        return;
+      }
+      if (activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        activeRecognition = null;
+        voiceBtnLabel.textContent = 'Speak';
+        voiceInputBtn.classList.remove('animate-pulse');
+        return;
+      }
+      const rec = new SpeechRec();
+      activeRecognition = rec;
+      rec.lang = state.lang === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+
+      voiceBtnLabel.textContent = t('Listening...', 'सुन रहा हूँ...');
+      voiceInputBtn.classList.add('animate-pulse');
+
+      let latestTranscript = '';
+      rec.onresult = (event) => {
+        let full = '';
+        let isFinal = false;
+        for (let i = 0; i < event.results.length; i++) {
+          full += event.results[i][0].transcript;
+          if (event.results[i].isFinal) isFinal = true;
+        }
+        latestTranscript = full.trim();
+        if (latestTranscript) {
+          const parsed = normalizeSpokenMath(latestTranscript);
+          scanQuestionInput.value = parsed;
+          if (isFinal) {
+            solveScannedQuestion(true);
+          }
+        }
+      };
+      rec.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          scanQuestionInput.focus();
+          showToast(t('Browser mic blocked — tap your keyboard 🎙️ mic', 'ब्राउज़र माइक ब्लॉक है — कीबोर्ड का 🎙️ माइक दबाएं'));
+        } else if (event.error === 'no-speech') {
+          showToast(t('No speech heard — try again', 'आवाज़ नहीं सुनाई दी — फिर कोशिश करें'));
+        } else {
+          showToast(t('Mic error: ', 'माइक त्रुटि: ') + (event.error || 'error'));
+        }
+      };
+      rec.onend = () => {
+        activeRecognition = null;
+        voiceBtnLabel.textContent = 'Speak';
+        voiceInputBtn.classList.remove('animate-pulse');
+        if (latestTranscript) {
+          scanQuestionInput.value = normalizeSpokenMath(latestTranscript);
+          solveScannedQuestion(true);
+        }
+      };
+      try {
+        rec.start();
+      } catch (e) {
+        activeRecognition = null;
+        voiceBtnLabel.textContent = 'Speak';
+        voiceInputBtn.classList.remove('animate-pulse');
+        scanQuestionInput.focus();
+        showToast(t('Use keyboard 🎙️ mic', 'कीबोर्ड का 🎙️ माइक इस्तेमाल करें'));
+      }
+    });
+
+    // Play / Stop Read Aloud
+    const speakSolBtn = document.getElementById('speakSolBtn');
+    let isSpeaking = false;
+
+    function resetSpeakBtn() {
+      isSpeaking = false;
+      speakSolBtn.textContent = '🔊 Listen';
+      speakSolBtn.classList.remove('bg-rose-600', 'text-white');
+      speakSolBtn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+    }
+
+    speakSolBtn.addEventListener('click', () => {
+      if (!('speechSynthesis' in window)) {
+        showToast('Read aloud not supported in this browser');
+        return;
+      }
+      if (isSpeaking || window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        resetSpeakBtn();
+        showToast(t('Stopped reading', 'पढ़ना रोक दिया गया'));
+        return;
+      }
+      const ans = document.getElementById('scanAnswerBox').innerText || '';
+      const steps = Array.from(document.querySelectorAll('#scanStepsList li')).map((li) => li.innerText).join('. ');
+      const fullText = `${ans}. ${steps}`.trim();
+      if (!fullText) return;
+
+      const utter = new SpeechSynthesisUtterance(fullText);
+      utter.lang = state.lang === 'hi' ? 'hi-IN' : 'en-IN';
+      utter.onend = resetSpeakBtn;
+      utter.onerror = resetSpeakBtn;
+
+      isSpeaking = true;
+      speakSolBtn.textContent = '⏹️ Stop';
+      speakSolBtn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+      speakSolBtn.classList.add('bg-rose-600', 'text-white');
+      window.speechSynthesis.speak(utter);
+    });
+
+    // Copy full editable solution
+    document.getElementById('printSolBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('copySolBtn').addEventListener('click', () => {
+      const ans = document.getElementById('scanAnswerBox').innerText.trim();
+      const steps = Array.from(document.querySelectorAll('#scanStepsList li'))
+        .map((li, idx) => `${idx + 1}. ${li.innerText.trim()}`)
+        .join('\n');
+      const full = [ans, steps].filter(Boolean).join('\n');
+      if (!full) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(full).then(() => showToast(t('Solution copied!', 'हल कॉपी हो गया!'))).catch(() => fallbackCopy(full));
+      } else {
+        fallbackCopy(full);
+      }
+    });
+
+        // ==================== FULLSCREEN & MATH INPUT TOOL ====================
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => showToast('Fullscreen blocked by browser'));
+        }
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    });
+
+    document.getElementById('toggleMathTableBtn').addEventListener('click', () => {
+      document.getElementById('mathRefTableWrap').classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('.math-ins').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ins = btn.dataset.ins;
+        const start = scanQuestionInput.selectionStart ?? scanQuestionInput.value.length;
+        const end = scanQuestionInput.selectionEnd ?? scanQuestionInput.value.length;
+        const val = scanQuestionInput.value;
+        scanQuestionInput.value = val.slice(0, start) + ins + val.slice(end);
+        const pos = ins === '()/()' ? start + 1 : start + ins.length;
+        scanQuestionInput.focus();
+        scanQuestionInput.setSelectionRange(pos, pos);
+      });
+    });
+
+    // ==================== EXAM TOOLS, QUIZ & BOOKMARKS ====================
+    function updateSICI() {
+      const P = parseFloat(document.getElementById('siP').value) || 0;
+      const R = parseFloat(document.getElementById('siR').value) || 0;
+      const T = parseFloat(document.getElementById('siT').value) || 0;
+      const si = (P * R * T) / 100;
+      const ciTotal = P * Math.pow(1 + R / 100, T);
+      const ci = ciTotal - P;
+      document.getElementById('siOutput').innerHTML = `
+        <div>Simple Interest (SI): <strong>${formatNum(si)}</strong> | Total: <strong>${formatNum(P + si)}</strong></div>
+        <div>Compound Interest (CI): <strong>${formatNum(ci)}</strong> | Total: <strong>${formatNum(ciTotal)}</strong></div>
+      `;
+    }
+    ['siP', 'siR', 'siT'].forEach((id) => document.getElementById(id).addEventListener('input', updateSICI));
+
+    function updatePL() {
+      const cp = parseFloat(document.getElementById('plCp').value);
+      const sp = parseFloat(document.getElementById('plSp').value);
+      const out = document.getElementById('plOutput');
+      if (Number.isNaN(cp) || Number.isNaN(sp) || cp <= 0) {
+        out.textContent = 'Enter valid CP (> 0) and SP';
+        return;
+      }
+      const diff = sp - cp;
+      const pct = (Math.abs(diff) / cp) * 100;
+      out.textContent = diff >= 0
+        ? `Profit = ${formatNum(diff)} (+${formatNum(pct)}%)`
+        : `Loss = ${formatNum(Math.abs(diff))} (-${formatNum(pct)}%)`;
+    }
+    ['plCp', 'plSp'].forEach((id) => document.getElementById(id).addEventListener('input', updatePL));
+
+    function updateMatrix() {
+      const a = parseFloat(document.getElementById('matA').value) || 0;
+      const b = parseFloat(document.getElementById('matB').value) || 0;
+      const c = parseFloat(document.getElementById('matC').value) || 0;
+      const d = parseFloat(document.getElementById('matD').value) || 0;
+      const det = a * d - b * c;
+      const out = document.getElementById('matOutput');
+      if (Math.abs(det) < 1e-12) {
+        out.innerHTML = `<div>Determinant |A| = <strong>0</strong> (Singular — no inverse)</div>`;
+      } else {
+        out.innerHTML = `
+          <div>Determinant |A| = (${a})(${d}) − (${b})(${c}) = <strong>${formatNum(det)}</strong></div>
+          <div>Inverse A⁻¹ = (1/${formatNum(det)}) × [ ${formatNum(d)}, ${formatNum(-b)} ; ${formatNum(-c)}, ${formatNum(a)} ]</div>
+          <div>= [ ${formatNum(d / det)}, ${formatNum(-b / det)} ; ${formatNum(-c / det)}, ${formatNum(a / det)} ]</div>
+        `;
+      }
+    }
+    ['matA', 'matB', 'matC', 'matD'].forEach((id) => document.getElementById(id).addEventListener('input', updateMatrix));
+
+    // Quiz Engine
+    let quizState = { score: 0, streak: 0, expected: '', solveStr: '' };
+    function generateQuiz() {
+      const topic = document.getElementById('quizTopic').value;
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.add('hidden');
+      document.getElementById('quizAnswerInput').value = '';
+      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+      let qText = '', exp = '', solveStr = '';
+      if (topic === 'linear') {
+        const x = rand(2, 12), a = rand(2, 7), b = rand(1, 15);
+        const c = a * x + b;
+        qText = `Solve for x: ${a}x + ${b} = ${c}`;
+        exp = String(x);
+        solveStr = `${a}x + ${b} = ${c}`;
+      } else if (topic === 'quadratic') {
+        const r1 = rand(1, 7), r2 = rand(1, 7);
+        const b = -(r1 + r2), c = r1 * r2;
+        qText = `Find one root of: x² ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)}x + ${c} = 0`;
+        exp = `${r1},${r2}`;
+        solveStr = `x^2 ${b >= 0 ? '+' + b : b}x + ${c} = 0`;
+      } else if (topic === 'ap') {
+        const a = rand(2, 10), d = rand(2, 6), n = rand(5, 15);
+        const an = a + (n - 1) * d;
+        qText = `AP: a = ${a}, d = ${d}, n = ${n}. Find aₙ`;
+        exp = String(an);
+        solveStr = `a=${a} d=${d} n=${n} an=?`;
+      } else if (topic === 'pct') {
+        const p = [10, 15, 20, 25, 30, 50][rand(0, 5)], tot = rand(2, 20) * 20;
+        qText = `What is ${p}% of ${tot}?`;
+        exp = String((p / 100) * tot);
+        solveStr = `${p}% of ${tot}`;
+      } else {
+        const k = rand(2, 6), p = rand(2, 5);
+        qText = `Find d/dx (${k}x^${p})`;
+        exp = `${k * p}x^${p - 1}`;
+        solveStr = `d/dx(${k}x^${p})`;
+      }
+      quizState.expected = exp;
+      quizState.solveStr = solveStr;
+      document.getElementById('quizQuestionText').textContent = qText;
+    }
+
+    document.getElementById('quizNewBtn').addEventListener('click', generateQuiz);
+    document.getElementById('quizTopic').addEventListener('change', generateQuiz);
+    document.getElementById('quizCheckBtn').addEventListener('click', () => {
+      const userAns = document.getElementById('quizAnswerInput').value.trim().replace(/\s+/g, '').toLowerCase();
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-rose-50', 'text-rose-700');
+      const validList = quizState.expected.toLowerCase().split(',');
+      if (validList.includes(userAns)) {
+        quizState.score += 10;
+        quizState.streak += 1;
+        fb.classList.add('bg-emerald-50', 'text-emerald-700');
+        fb.textContent = t('Correct! +10 points 🎉', 'सही उत्तर! +10 अंक 🎉');
+      } else {
+        quizState.streak = 0;
+        fb.classList.add('bg-rose-50', 'text-rose-700');
+        fb.innerHTML = `${escapeHtml(t('Incorrect. Expected: ', 'गलत। सही उत्तर: '))} <strong>${escapeHtml(quizState.expected)}</strong> — <button type="button" id="quizSeeStepsBtn" class="underline font-bold">See Steps</button>`;
+        const seeBtn = document.getElementById('quizSeeStepsBtn');
+        if (seeBtn) {
+          seeBtn.addEventListener('click', () => {
+            scanQuestionInput.value = quizState.solveStr;
+            solveScannedQuestion(false);
+            switchTab('scan');
+          });
+        }
+      }
+      document.getElementById('quizScore').textContent = quizState.score;
+      document.getElementById('quizStreak').textContent = quizState.streak;
+    });
+
+    // Bookmarks
+    let bookmarks = [];
+    try {
+      const savedBm = localStorage.getItem('mathmate_bookmarks');
+      if (savedBm) bookmarks = JSON.parse(savedBm);
+    } catch (e) {}
+
+    function renderBookmarks() {
+      const list = document.getElementById('bookmarksList');
+      if (!bookmarks.length) {
+        list.innerHTML = `<div class="text-[var(--text-muted)] text-center py-4">${escapeHtml(t('No saved questions yet. Tap ⭐ Save on any solution!', 'अभी कोई सवाल सेव नहीं है। किसी भी हल पर ⭐ Save दबाएं!'))}</div>`;
+        return;
+      }
+      list.innerHTML = bookmarks.map((b, i) => `
+        <button type="button" data-bm-idx="${i}" class="bm-item w-full text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-mono-math font-semibold truncate">${escapeHtml(b.q)}</div>
+            <div class="font-mono-math text-indigo-600 dark:text-indigo-400 truncate">${escapeHtml(b.a)}</div>
+          </div>
+          <span class="text-[10px] text-[var(--text-muted)] shrink-0">Open →</span>
+        </button>
+      `).join('');
+      document.querySelectorAll('.bm-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = bookmarks[Number(btn.dataset.bmIdx)];
+          if (item) {
+            scanQuestionInput.value = item.q;
+            solveScannedQuestion(false);
+            switchTab('scan');
+          }
+        });
+      });
+    }
+
+    document.getElementById('saveBookmarkBtn').addEventListener('click', () => {
+      const q = scanQuestionInput.value.trim();
+      const a = document.getElementById('scanAnswerBox').innerText.trim();
+      if (!q || !a) return;
+      bookmarks.unshift({ q, a });
+      bookmarks = bookmarks.slice(0, 25);
+      try { localStorage.setItem('mathmate_bookmarks', JSON.stringify(bookmarks)); } catch (e) {}
+      renderBookmarks();
+      showToast(t('Saved to Practice Bookmarks ⭐', 'रिवीजन लिस्ट में सेव हो गया ⭐'));
+    });
+
+    document.getElementById('clearBookmarksBtn').addEventListener('click', () => {
+      bookmarks = [];
+      try { localStorage.setItem('mathmate_bookmarks', '[]'); } catch (e) {}
+      renderBookmarks();
+    });
+
+    // Register Service Worker on HTTPS (GitHub Pages) for offline PWA
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    updateSICI();
+    updatePL();
+    updateMatrix();
+    generateQuiz();
+    renderBookmarks();
+
+    // ==================== INIT ====================
+    applyTheme();
+    evaluateCalc(false);
+    updateLangUI();
+    renderGeoFields();
+    updatePct();
+    updateFrac();
+  </script>
+</body>
+</html>
