@@ -394,6 +394,7 @@
                 <button type="button" data-exp-mode="full" class="exp-mode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-[var(--text-muted)]">Full</button>
                 <button type="button" data-exp-mode="teach" class="exp-mode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-600 text-white">👨‍🏫 Teach Me</button>
               </div>
+              <button id="scanPlotGraphBtn" type="button" title="Plot on Graph" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 font-semibold">📈 Graph</button>
               <button id="saveBookmarkBtn" type="button" title="Save for Revision" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/70 font-semibold">⭐ Save</button>
               <button id="printSolBtn" type="button" title="Print or Save PDF" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold">🖨️ PDF</button>
               <button id="copySolBtn" type="button" title="Copy solution" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold">📋 Copy</button>
@@ -580,9 +581,12 @@
 
         <!-- Algebra Output Card -->
         <div id="algResultCard" class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Solution</span>
-            <span id="algBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Ready</span>
+            <div class="flex items-center gap-1.5">
+              <button id="algPlotGraphBtn" type="button" class="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 font-semibold">📈 Plot on Graph</button>
+              <span id="algBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Ready</span>
+            </div>
           </div>
           <div id="algAnswer" class="font-mono-math text-xl font-bold text-indigo-600 dark:text-indigo-400"></div>
           <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
@@ -2728,6 +2732,59 @@
     graphCanvas.addEventListener('pointerdown', (e) => handleGraphPointer(e.clientX));
     graphCanvas.addEventListener('pointermove', (e) => {
       if (e.buttons > 0) handleGraphPointer(e.clientX);
+    });
+
+    function equationToPlotExpr(raw) {
+      let expr = normalizeSpokenMath(raw || '')
+        .replace(/°/g, '')
+        .replace(/²/g, '^2')
+        .replace(/³/g, '^3')
+        .replace(/[−–—]/g, '-')
+        .replace(/[×✕]/g, '*')
+        .replace(/[÷]/g, '/')
+        .trim();
+      if (!expr) return 'x^2 - 4';
+      if (expr.includes('=')) {
+        const parts = expr.split('=');
+        const lhs = parts[0].trim();
+        const rhs = (parts[1] || '0').trim();
+        expr = (rhs === '0') ? lhs : `(${lhs}) - (${rhs})`;
+      }
+      // Replace any single-letter variable like z, y, t with x for y = f(x) plotting
+      const v = detectVariable(expr);
+      if (v && v !== 'x') {
+        expr = expr.replace(new RegExp(`\\b${v}\\b`, 'gi'), 'x');
+      }
+      return expr;
+    }
+
+    function openInGraph(exprStr) {
+      graphExprInput.value = exprStr;
+      state.tracePoint = null;
+      state.graphRange = 10;
+      state.graphCenter = { x: 0, y: 0 };
+      switchTab('graph');
+    }
+
+    document.getElementById('scanPlotGraphBtn').addEventListener('click', () => {
+      const expr = equationToPlotExpr(scanQuestionInput.value);
+      openInGraph(expr);
+    });
+
+    document.getElementById('algPlotGraphBtn').addEventListener('click', () => {
+      if (algMode === 'linear') {
+        const a = parseFloat(document.getElementById('linA').value) || 0;
+        const b = parseFloat(document.getElementById('linB').value) || 0;
+        const c = parseFloat(document.getElementById('linC').value) || 0;
+        openInGraph(`${a}*x + (${b - c})`);
+      } else if (algMode === 'quadratic') {
+        const a = parseFloat(document.getElementById('quadA').value) || 0;
+        const b = parseFloat(document.getElementById('quadB').value) || 0;
+        const c = parseFloat(document.getElementById('quadC').value) || 0;
+        openInGraph(`${a}*x^2 + (${b})*x + (${c})`);
+      } else {
+        showToast(t('Graph plots single-variable y = f(x) equations', 'ग्राफ एक वेरिएबल y = f(x) समीकरण के लिए है'));
+      }
     });
 
     document.getElementById('graphPlotBtn').addEventListener('click', () => {
