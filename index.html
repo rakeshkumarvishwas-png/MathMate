@@ -342,8 +342,13 @@
           </div>
 
           <!-- Detected PDF/OCR Candidate Chips -->
-          <div id="scanCandidatesWrap" class="hidden space-y-1">
-            <div class="text-[11px] text-[var(--text-muted)] font-medium">Detected equations (tap to solve):</div>
+          <div id="scanCandidatesWrap" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-[var(--text-muted)] font-medium">Detected equations (tap to solve):</span>
+              <button id="solveAllCandidatesBtn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm">
+                ⚡ Solve All
+              </button>
+            </div>
             <div id="scanCandidatesList" class="flex flex-wrap gap-1.5"></div>
           </div>
 
@@ -897,7 +902,8 @@
       geminiKey: '',
       currentImageDataUrl: null,
       pdfDoc: null,
-      pdfPageNum: 1
+      pdfPageNum: 1,
+      detectedCandidates: []
     };
 
     try {
@@ -1230,11 +1236,17 @@
     }
 
     function renderCandidates(list) {
+      state.detectedCandidates = list || [];
+      const solveAllBtn = document.getElementById('solveAllCandidatesBtn');
       if (!list || list.length === 0) {
         scanCandidatesWrap.classList.add('hidden');
         return;
       }
       scanCandidatesWrap.classList.remove('hidden');
+      if (solveAllBtn) {
+        solveAllBtn.textContent = `⚡ Solve All (${list.length})`;
+        solveAllBtn.classList.toggle('hidden', list.length < 2);
+      }
       scanCandidatesList.innerHTML = list
         .map((c) => `<button type="button" data-cand="${escapeHtml(c)}" class="scan-cand text-[11px] font-mono-math px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">${escapeHtml(c)}</button>`)
         .join('');
@@ -2116,6 +2128,41 @@
         .join('');
       addHistory(questionText || 'Photo/PDF Question', ansBox.textContent);
     }
+
+    function solveAllBatch(questions) {
+      const ansBox = document.getElementById('scanAnswerBox');
+      const stepsList = document.getElementById('scanStepsList');
+      if (!questions || questions.length === 0) return;
+
+      const origVal = scanQuestionInput.value;
+      const results = [];
+      for (let i = 0; i < questions.length; i++) {
+        scanQuestionInput.value = questions[i];
+        solveScannedQuestion(false);
+        const aHtml = ansBox.innerHTML;
+        const stepItems = Array.from(stepsList.querySelectorAll('li')).map((li) => li.innerHTML);
+        results.push({ q: questions[i], ansHtml: aHtml, stepsHtml: stepItems });
+      }
+      scanQuestionInput.value = origVal;
+
+      ansBox.innerHTML = formatMathHtml(t(`Batch Worksheet: ${results.length} Questions Solved`, `बैच वर्कशीट: ${results.length} सवाल हल किए गए`));
+      stepsList.innerHTML = results.map((r, idx) => `
+        <li class="list-none p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 space-y-1">
+          <div class="font-bold text-indigo-700 dark:text-indigo-300">Q${idx + 1}. ${formatMathHtml(r.q)}</div>
+          <div class="font-bold text-emerald-700 dark:text-emerald-400">${r.ansHtml}</div>
+          <ol class="list-decimal list-inside space-y-0.5 text-[11px] text-[var(--text-main)] pl-1">
+            ${r.stepsHtml.map((st) => `<li>${st}</li>`).join('')}
+          </ol>
+        </li>
+      `).join('');
+      showToast(t(`Solved all ${results.length} questions!`, `सभी ${results.length} सवाल हल हो गए!`));
+    }
+
+    document.getElementById('solveAllCandidatesBtn').addEventListener('click', () => {
+      if (state.detectedCandidates && state.detectedCandidates.length > 0) {
+        solveAllBatch(state.detectedCandidates);
+      }
+    });
 
     document.getElementById('scanSolveBtn').addEventListener('click', () => solveScannedQuestion(true));
     document.getElementById('scanAiSolveBtn').addEventListener('click', solveWithAiVision);
