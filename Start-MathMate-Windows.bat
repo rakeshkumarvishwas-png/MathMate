@@ -1,14 +1,14 @@
 @echo off
-title MathMate v5 Batch PDF Launcher
-echo Starting MathMate v5 on http://localhost:8765/?v=5 ...
+title MathMate v6 ExamPro Launcher
+echo Starting MathMate v6 on http://localhost:8765/?v=6 ...
 where python >nul 2>nul
 if %errorlevel%==0 (
-  start "" cmd /c "timeout /t 2 >nul & (start msedge --app=http://localhost:8765/?v=5 || start chrome --app=http://localhost:8765/?v=5 || start http://localhost:8765/?v=5)"
+  start "" cmd /c "timeout /t 2 >nul & (start msedge --app=http://localhost:8765/?v=6 || start chrome --app=http://localhost:8765/?v=6 || start http://localhost:8765/?v=6)"
   python -m http.server 8765
 ) else (
   where py >nul 2>nul
   if %errorlevel%==0 (
-    start "" cmd /c "timeout /t 2 >nul & (start msedge --app=http://localhost:8765/?v=5 || start chrome --app=http://localhost:8765/?v=5 || start http://localhost:8765/?v=5)"
+    start "" cmd /c "timeout /t 2 >nul & (start msedge --app=http://localhost:8765/?v=6 || start chrome --app=http://localhost:8765/?v=6 || start http://localhost:8765/?v=6)"
     py -m http.server 8765
   ) else (
     start "" "%~dp0index.html"

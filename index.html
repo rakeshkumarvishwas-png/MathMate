@@ -711,7 +711,74 @@
           </div>
         </div>
 
-        <!-- Simple & Compound Interest Calculator -->
+        <!-- Offline Competitive Exam Word-Problem Templates -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">🏆 Exam Word-Problem Solvers (Offline)</h2>
+            <select id="examTplSelect" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold border border-indigo-200/70 focus:outline-none">
+              <option value="tsd">🚗 Time, Speed &amp; Distance</option>
+              <option value="work">👷 Time &amp; Work (A + B)</option>
+              <option value="ratio">⚖️ Ratio Share</option>
+              <option value="avg">📊 Average</option>
+            </select>
+          </div>
+
+          <!-- TSD Panel -->
+          <div id="tpl-tsd" class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Find</label>
+                <select id="tsdFind" class="w-full px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none">
+                  <option value="dist">Distance</option>
+                  <option value="speed">Speed</option>
+                  <option value="time">Time</option>
+                </select>
+              </div>
+              <div>
+                <label id="tsdLbl1" class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Speed (km/h)</label>
+                <input id="tsdIn1" type="number" step="any" value="60" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+              </div>
+              <div>
+                <label id="tsdLbl2" class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Time (hrs)</label>
+                <input id="tsdIn2" type="number" step="any" value="2.5" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Time & Work Panel -->
+          <div id="tpl-work" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">A finishes in (days)</label>
+              <input id="workA" type="number" step="any" min="0.1" value="12" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">B finishes in (days)</label>
+              <input id="workB" type="number" step="any" min="0.1" value="15" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Ratio Share Panel -->
+          <div id="tpl-ratio" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Total Amount</label>
+              <input id="ratioTotal" type="number" step="any" value="1200" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Ratio (e.g. 2:3:5)</label>
+              <input id="ratioParts" type="text" value="2:3:5" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Average Panel -->
+          <div id="tpl-avg" class="hidden">
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Numbers (comma separated)</label>
+            <input id="avgList" type="text" value="12, 18, 24, 30, 36" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+          </div>
+
+          <div id="examTplOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/60 text-xs font-mono-math space-y-1"></div>
+        </div>
+
+                <!-- Simple & Compound Interest Calculator -->
         <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">💰 Simple &amp; Compound Interest (SI / CI)</h2>
           <div class="grid grid-cols-3 gap-2">
@@ -3191,6 +3258,98 @@
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
+
+    // Offline Exam Word-Problem Templates
+    const examTplSelect = document.getElementById('examTplSelect');
+    const examTplOutput = document.getElementById('examTplOutput');
+
+    function updateExamTemplates() {
+      const mode = examTplSelect.value;
+      ['tsd', 'work', 'ratio', 'avg'].forEach((k) => {
+        document.getElementById('tpl-' + k).classList.toggle('hidden', k !== mode);
+      });
+
+      let lines = [];
+      if (mode === 'tsd') {
+        const find = document.getElementById('tsdFind').value;
+        const lbl1 = document.getElementById('tsdLbl1');
+        const lbl2 = document.getElementById('tsdLbl2');
+        const v1 = parseFloat(document.getElementById('tsdIn1').value) || 0;
+        const v2 = parseFloat(document.getElementById('tsdIn2').value) || 0;
+        if (find === 'dist') {
+          lbl1.textContent = 'Speed (km/h)'; lbl2.textContent = 'Time (hrs)';
+          const d = v1 * v2;
+          lines = [
+            `Formula: Distance = Speed × Time`,
+            `Distance = ${formatNum(v1)} × ${formatNum(v2)} = <strong>${formatNum(d)} km</strong> (${formatNum(d * 1000)} m)`,
+            `Speed in m/s = ${formatNum(v1)} × 5/18 = ${formatNum(Number(((v1 * 5) / 18).toFixed(2)))} m/s`
+          ];
+        } else if (find === 'speed') {
+          lbl1.textContent = 'Distance (km)'; lbl2.textContent = 'Time (hrs)';
+          const sp = v2 > 0 ? v1 / v2 : 0;
+          lines = [
+            `Formula: Speed = Distance / Time`,
+            `Speed = ${formatNum(v1)} / ${formatNum(v2)} = <strong>${formatNum(Number(sp.toFixed(2)))} km/h</strong>`,
+            `In m/s = ${formatNum(Number(((sp * 5) / 18).toFixed(2)))} m/s`
+          ];
+        } else {
+          lbl1.textContent = 'Distance (km)'; lbl2.textContent = 'Speed (km/h)';
+          const tm = v2 > 0 ? v1 / v2 : 0;
+          lines = [
+            `Formula: Time = Distance / Speed`,
+            `Time = ${formatNum(v1)} / ${formatNum(v2)} = <strong>${formatNum(Number(tm.toFixed(2)))} hrs</strong> (${formatNum(Number((tm * 60).toFixed(1)))} mins)`
+          ];
+        }
+      } else if (mode === 'work') {
+        const a = parseFloat(document.getElementById('workA').value) || 0;
+        const b = parseFloat(document.getElementById('workB').value) || 0;
+        if (a > 0 && b > 0) {
+          const together = (a * b) / (a + b);
+          lines = [
+            `1 day work: A = 1/${formatNum(a)}, B = 1/${formatNum(b)}`,
+            `Together (A + B) = (A × B) / (A + B) = (${formatNum(a)} × ${formatNum(b)}) / (${formatNum(a)} + ${formatNum(b)})`,
+            `Time together = <strong>${formatNum(Number(together.toFixed(2)))} days</strong>`
+          ];
+        } else {
+          lines = ['Enter positive days for A and B.'];
+        }
+      } else if (mode === 'ratio') {
+        const tot = parseFloat(document.getElementById('ratioTotal').value) || 0;
+        const parts = document.getElementById('ratioParts').value.split(':').map((x) => parseFloat(x.trim())).filter((x) => !Number.isNaN(x) && x > 0);
+        const sumParts = parts.reduce((acc, x) => acc + x, 0);
+        if (sumParts > 0) {
+          const unit = tot / sumParts;
+          lines = [
+            `Sum of ratio parts = ${parts.join(' + ')} = ${formatNum(sumParts)}`,
+            `1 part = ${formatNum(tot)} / ${formatNum(sumParts)} = ${formatNum(Number(unit.toFixed(2)))}`,
+            `Shares: <strong>${parts.map((p) => formatNum(Number((p * unit).toFixed(2)))).join(' , ')}</strong>`
+          ];
+        } else {
+          lines = ['Enter valid ratio like 2:3 or 2:3:5'];
+        }
+      } else if (mode === 'avg') {
+        const nums = document.getElementById('avgList').value.split(/[,\s]+/).map(Number).filter((x) => !Number.isNaN(x));
+        if (nums.length > 0) {
+          const sum = nums.reduce((acc, x) => acc + x, 0);
+          const avg = sum / nums.length;
+          lines = [
+            `Count (N) = ${nums.length}, Sum = ${formatNum(sum)}`,
+            `Formula: Average = Sum / Count = ${formatNum(sum)} / ${nums.length}`,
+            `Average = <strong>${formatNum(Number(avg.toFixed(3)))}</strong>`
+          ];
+        } else {
+          lines = ['Enter comma-separated numbers'];
+        }
+      }
+      examTplOutput.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');
+    }
+
+    examTplSelect.addEventListener('change', updateExamTemplates);
+    ['tsdFind', 'tsdIn1', 'tsdIn2', 'workA', 'workB', 'ratioTotal', 'ratioParts', 'avgList'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateExamTemplates);
+      document.getElementById(id).addEventListener('change', updateExamTemplates);
+    });
+    updateExamTemplates();
 
     updateSICI();
     updatePL();
