@@ -641,8 +641,16 @@
 
       <!-- ==================== TAB 4: GEOMETRY & TOOLS ==================== -->
       <section id="tab-tools" class="hidden space-y-4">
+        <!-- Category Sub-Filter Pills (prevents long mobile scroll) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" data-tool-filter="all" class="tool-filter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white">All</button>
+          <button type="button" data-tool-filter="geo" class="tool-filter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-[var(--text-muted)] border border-slate-200 dark:border-slate-700">Geo &amp; Units</button>
+          <button type="button" data-tool-filter="exam" class="tool-filter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-[var(--text-muted)] border border-slate-200 dark:border-slate-700">Exam Tools</button>
+          <button type="button" data-tool-filter="class12" class="tool-filter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-[var(--text-muted)] border border-slate-200 dark:border-slate-700">Class 12</button>
+          <button type="button" data-tool-filter="stats" class="tool-filter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-[var(--text-muted)] border border-slate-200 dark:border-slate-700">Stats &amp; Formulas</button>
+        </div>
         <!-- Geometry Card -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="geo" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-bold">Geometry Calculator</h2>
             <select id="geoShape" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none">
@@ -659,8 +667,23 @@
           <div id="geoOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/60 space-y-1"></div>
         </div>
 
-        <!-- Percentage & Ratio Helper -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <!-- Unit & Number System Converter -->
+        <div data-tool-cat="geo" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">🔄 Unit &amp; Number Converter</h2>
+            <select id="unitCatSelect" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none">
+              <option value="speed">Speed (km/h ↔ m/s)</option>
+              <option value="length">Length (km ↔ m ↔ cm)</option>
+              <option value="temp">Temp (°C ↔ °F)</option>
+              <option value="base">Number Base (Dec → Bin/Oct/Hex)</option>
+            </select>
+          </div>
+          <input id="unitInputVal" type="number" step="any" value="72" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
+          <div id="unitOutput" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-mono-math space-y-1"></div>
+        </div>
+
+                <!-- Percentage & Ratio Helper -->
+        <div data-tool-cat="exam" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">Quick Percentage</h2>
           <div class="flex items-center gap-2">
             <input id="pctVal" type="number" step="any" value="15" class="w-20 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
@@ -673,7 +696,7 @@
         </div>
 
         <!-- Exam Formula Bank -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+        <div data-tool-cat="stats" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
           <h2 class="text-sm font-bold">📚 Key Exam Formula Bank</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono-math">
             <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
@@ -704,7 +727,7 @@
         </div>
 
         <!-- Fraction Simplifier -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="geo" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">Fraction Simplifier</h2>
           <div class="flex items-center gap-2">
             <input id="fracNum" type="number" step="1" value="36" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold focus:outline-none" />
@@ -717,7 +740,7 @@
         </div>
 
         <!-- Offline Competitive Exam Word-Problem Templates -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="exam" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold">🏆 Exam Word-Problem Solvers (Offline)</h2>
             <select id="examTplSelect" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold border border-indigo-200/70 focus:outline-none">
@@ -784,7 +807,7 @@
         </div>
 
                 <!-- Coordinate Geometry (Distance, Midpoint, Slope, Line Eq) -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="geo" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">📍 Coordinate Geometry: A(x₁, y₁) &amp; B(x₂, y₂)</h2>
           <div class="grid grid-cols-4 gap-2">
             <div>
@@ -808,7 +831,7 @@
         </div>
 
         <!-- Class 12: 3D Vector Dot & Cross Product -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="class12" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">🧭 Class 12: 3D Vectors (Dot &amp; Cross Product)</h2>
           <div class="space-y-2">
             <div class="grid grid-cols-3 gap-2">
@@ -826,7 +849,7 @@
         </div>
 
                 <!-- Statistics Calculator (Mean, Median, Mode, Variance, Std Dev) -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="stats" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">📈 Statistics Calculator (Mean, Median, Mode, SD)</h2>
           <div>
             <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Data values (comma or space separated)</label>
@@ -836,7 +859,7 @@
         </div>
 
                 <!-- Simple & Compound Interest Calculator -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="exam" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">💰 Simple &amp; Compound Interest (SI / CI)</h2>
           <div class="grid grid-cols-3 gap-2">
             <div>
@@ -856,7 +879,7 @@
         </div>
 
         <!-- Profit & Loss Calculator -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="exam" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">📊 Profit &amp; Loss</h2>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -872,7 +895,7 @@
         </div>
 
         <!-- Class 12: 2x2 Matrix Determinant & Inverse -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="class12" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">🔢 2×2 Matrix (Determinant &amp; Inverse)</h2>
           <div class="grid grid-cols-2 gap-2 max-w-xs">
             <input id="matA" type="number" step="any" value="4" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono-math text-sm font-semibold text-center" />
@@ -884,7 +907,7 @@
         </div>
 
         <!-- Class 12 / JEE: 3x3 Matrix Determinant & 3-Variable (x, y, z) System -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div data-tool-cat="class12" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 class="text-sm font-bold">🧮 Class 12 / JEE: 3×3 Determinant &amp; (x, y, z) System</h2>
           <p class="text-[11px] text-[var(--text-muted)]">Enter a·x + b·y + c·z = d for 3 equations (first 3 columns form the 3×3 matrix)</p>
           <div class="space-y-1.5 font-mono-math text-xs">
@@ -930,7 +953,12 @@
               <option value="quadratic">Quadratic Roots</option>
               <option value="ap">Arithmetic Progression (AP)</option>
               <option value="pct">Percentages</option>
+              <option value="trig">Trigonometry (0°–90°)</option>
+              <option value="pl">Profit &amp; Loss (%)</option>
+              <option value="tsd">Time, Speed &amp; Distance</option>
+              <option value="stats">Statistics (Mean)</option>
               <option value="calc">Class 12 Derivatives</option>
+              <option value="det">Class 12 Determinants (2×2)</option>
             </select>
             <button id="quizNewBtn" type="button" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
               New Question →
@@ -2239,6 +2267,120 @@
         }
       }
 
+      // G) Offline Limits: lim x->a (expr)
+      const limMatch = norm.match(/^lim\s*([a-zA-Z])\s*(?:->|→)\s*([-+]?\d+(?:\.\d+)?)\s+(.+)$/i);
+      if (limMatch) {
+        const v = limMatch[1], aStr = limMatch[2], exprStr = limMatch[3].trim();
+        const aVal = parseFloat(aStr);
+        try {
+          const fn = compileExpression(exprStr.replace(new RegExp(`\\b${v}\\b`, 'gi'), 'x'), true);
+          const leftVal = fn.eval(aVal - 1e-6);
+          const rightVal = fn.eval(aVal + 1e-6);
+          if (Number.isFinite(leftVal) && Number.isFinite(rightVal) && Math.abs(leftVal - rightVal) < 1e-2) {
+            const limRes = formatNum(Number(((leftVal + rightVal) / 2).toFixed(4)));
+            const steps = [
+              t(`Limit expression: lim (${v} → ${aStr}) ${exprStr}`, `सीमा: lim (${v} → ${aStr}) ${exprStr}`),
+              t(`Evaluate Left-Hand Limit (${v} → ${aStr}⁻) ≈ ${formatNum(Number(leftVal.toFixed(5)))}`, `बायां सीमा मान ≈ ${formatNum(Number(leftVal.toFixed(5)))}`),
+              t(`Evaluate Right-Hand Limit (${v} → ${aStr}⁺) ≈ ${formatNum(Number(rightVal.toFixed(5)))}`, `दायां सीमा मान ≈ ${formatNum(Number(rightVal.toFixed(5)))}`),
+              t(`Since LHL = RHL, Limit = ${limRes}`, `चूँकि LHL = RHL, सीमा = ${limRes}`)
+            ];
+            ansBox.innerHTML = formatMathHtml(`${t('Limit', 'सीमा')}: ${limRes}`);
+            stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+            if (record) addHistory(raw, limRes);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // H) Offline Definite Integral: integrate(x^2, 0, 3) or ∫[0,3](x^2)dx
+      const defIntMatch = norm.match(/^(?:integrate|∫)\s*(?:\[([^\]]+)\])?\s*\(?([^,)]+)(?:,\s*([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?))?\)?(?:\s*d[a-zA-Z])?$/i);
+      if (defIntMatch && (defIntMatch[1] || (defIntMatch[3] !== undefined && defIntMatch[4] !== undefined))) {
+        const bounds = defIntMatch[1] ? defIntMatch[1].split(',').map((n) => parseFloat(n.trim())) : [parseFloat(defIntMatch[3]), parseFloat(defIntMatch[4])];
+        const body = defIntMatch[2].trim();
+        if (bounds.length === 2 && !Number.isNaN(bounds[0]) && !Number.isNaN(bounds[1])) {
+          const [lo, hi] = bounds;
+          try {
+            const fn = compileExpression(body, true);
+            // Simpson's rule numerical integration (accurate for smooth Class 12 integrals!)
+            const N = 200;
+            const h = (hi - lo) / N;
+            let sum = fn.eval(lo) + fn.eval(hi);
+            for (let i = 1; i < N; i++) {
+              sum += (i % 2 === 0 ? 2 : 4) * fn.eval(lo + i * h);
+            }
+            const val = (h / 3) * sum;
+            if (Number.isFinite(val)) {
+              const resStr = formatNum(Number(val.toFixed(4)));
+              const steps = [
+                t(`Definite Integral from ${lo} to ${hi}: ∫[${lo}, ${hi}] (${body}) dx`, `निश्चित समाकलन ${lo} से ${hi}: ∫[${lo}, ${hi}] (${body}) dx`),
+                t(`Compute F(${hi}) − F(${lo}) = ${resStr}`, `F(${hi}) − F(${lo}) की गणना = ${resStr}`)
+              ];
+              ansBox.innerHTML = formatMathHtml(`${t('Definite Integral', 'निश्चित समाकलन')}: ${resStr}`);
+              stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+              if (record) addHistory(raw, resStr);
+              return;
+            }
+          } catch (e) {}
+        }
+      }
+
+      // I) Natural-Language Word Problems (Offline): Profit & Loss, Train/Speed, Average
+      const plWords = norm.match(/(?:cp|cost\s*price|bought\s*(?:for|at)?)\s*[=:]?\s*(\d+(?:\.\d+)?).*?(?:sp|selling\s*price|sold\s*(?:for|at)?)\s*[=:]?\s*(\d+(?:\.\d+)?)/i);
+      if (plWords) {
+        const cp = parseFloat(plWords[1]), sp = parseFloat(plWords[2]);
+        const diff = sp - cp, pct = (Math.abs(diff) / cp) * 100;
+        const kind = diff >= 0 ? t('Profit', 'लाभ') : t('Loss', 'हानि');
+        const steps = [
+          t(`Cost Price (CP) = ${formatNum(cp)}, Selling Price (SP) = ${formatNum(sp)}`, `क्रय मूल्य (CP) = ${formatNum(cp)}, विक्रय मूल्य (SP) = ${formatNum(sp)}`),
+          t(`${kind} = |SP - CP| = ${formatNum(Math.abs(diff))}`, `${kind} = ${formatNum(Math.abs(diff))}`),
+          t(`${kind} % = (${formatNum(Math.abs(diff))} / ${formatNum(cp)}) × 100 = ${formatNum(Number(pct.toFixed(2)))}%`, `${kind} % = ${formatNum(Number(pct.toFixed(2)))}%`)
+        ];
+        const ans = `${kind} = ${formatNum(Math.abs(diff))} (${formatNum(Number(pct.toFixed(2)))}%)`;
+        ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${ans}`);
+        stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+        if (record) addHistory(raw, ans);
+        return;
+      }
+
+      const trainMatch = norm.match(/(\d+(?:\.\d+)?)\s*(?:m|meter|meters|km).*?(?:crosses|in|time)\s*(\d+(?:\.\d+)?)\s*(?:sec|s|second|seconds|hr|hrs|hour)/i);
+      if (trainMatch && /train|speed|pole|distance/i.test(norm)) {
+        const dist = parseFloat(trainMatch[1]), tm = parseFloat(trainMatch[2]);
+        if (tm > 0) {
+          const isKm = /\bkm\b/i.test(norm) && /\bhr|hour/i.test(norm);
+          const speed = dist / tm;
+          const speedKmh = isKm ? speed : (speed * 18) / 5;
+          const speedMs = isKm ? (speed * 5) / 18 : speed;
+          const steps = [
+            t(`Given: Distance = ${formatNum(dist)}, Time = ${formatNum(tm)}`, `दिया है: दूरी = ${formatNum(dist)}, समय = ${formatNum(tm)}`),
+            t(`Formula: Speed = Distance / Time = ${formatNum(dist)} / ${formatNum(tm)}`, `सूत्र: चाल = दूरी / समय = ${formatNum(dist)} / ${formatNum(tm)}`),
+            t(`Speed = ${formatNum(Number(speedMs.toFixed(2)))} m/s = ${formatNum(Number(speedKmh.toFixed(2)))} km/h`, `चाल = ${formatNum(Number(speedMs.toFixed(2)))} m/s = ${formatNum(Number(speedKmh.toFixed(2)))} km/h`)
+          ];
+          const ans = `${formatNum(Number(speedKmh.toFixed(2)))} km/h (${formatNum(Number(speedMs.toFixed(2)))} m/s)`;
+          ansBox.innerHTML = formatMathHtml(`${t('Speed', 'चाल')}: ${ans}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, ans);
+          return;
+        }
+      }
+
+      const avgWords = norm.match(/^(?:average|avg|mean)\s*(?:of)?\s*[:\-]?\s*([\d.,\s]+)$/i);
+      if (avgWords) {
+        const nums = avgWords[1].split(/[,\s]+/).map(Number).filter((x) => !Number.isNaN(x));
+        if (nums.length > 0) {
+          const sum = nums.reduce((a, b) => a + b, 0);
+          const avg = sum / nums.length;
+          const steps = [
+            t(`Numbers (${nums.length}): ${nums.join(', ')}`, `संख्याएं (${nums.length}): ${nums.join(', ')}`),
+            t(`Sum = ${formatNum(sum)}`, `योग = ${formatNum(sum)}`),
+            t(`Average = ${formatNum(sum)} / ${nums.length} = ${formatNum(Number(avg.toFixed(3)))}`, `औसत = ${formatNum(Number(avg.toFixed(3)))}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`${t('Average', 'औसत')}: ${formatNum(Number(avg.toFixed(3)))}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, formatNum(Number(avg.toFixed(3))));
+          return;
+        }
+      }
+
       // 4. Fallback message if complex word problem
       ansBox.textContent = t('Complex / Word Problem Detected', 'जटिल / शब्द समस्या');
       stepsList.innerHTML = `
@@ -3433,6 +3575,33 @@
         qText = `What is ${p}% of ${tot}?`;
         exp = String((p / 100) * tot);
         solveStr = `${p}% of ${tot}`;
+      } else if (topic === 'trig') {
+        const items = [
+          ['sin 30° + cos 60°', '1', 'sin 30° + cos 60°'],
+          ['tan 45° + sec 60°', '3', 'tan 45° + sec 60°'],
+          ['sin²(30°) + cos²(30°)', '1', 'sin²(30°) + cos²(30°)'],
+          ['2 × sin 30° × cos 60°', '0.5', '2 * sin 30° * cos 60°']
+        ];
+        const pick = items[rand(0, items.length - 1)];
+        qText = `Evaluate: ${pick[0]}`; exp = pick[1]; solveStr = pick[2];
+      } else if (topic === 'pl') {
+        const cp = rand(2, 10) * 100, pct = [10, 15, 20, 25][rand(0, 3)];
+        const sp = cp + (cp * pct) / 100;
+        qText = `CP = ${cp}, SP = ${sp}. Find Profit %`;
+        exp = String(pct); solveStr = `CP=${cp} SP=${sp}`;
+      } else if (topic === 'tsd') {
+        const sp = [40, 50, 60, 80][rand(0, 3)], tm = rand(2, 5);
+        qText = `Speed = ${sp} km/h, Time = ${tm} hrs. Find Distance (km)`;
+        exp = String(sp * tm); solveStr = `${sp} * ${tm}`;
+      } else if (topic === 'stats') {
+        const a = rand(4, 10), d = rand(2, 5);
+        const arr = [a, a + d, a + 2 * d, a + 3 * d, a + 4 * d];
+        qText = `Find Mean of: ${arr.join(', ')}`;
+        exp = String(a + 2 * d); solveStr = `average of ${arr.join(', ')}`;
+      } else if (topic === 'det') {
+        const a = rand(2, 6), b = rand(1, 5), c = rand(1, 4), d = rand(2, 6);
+        qText = `Find Determinant |[${a}, ${b}; ${c}, ${d}]|`;
+        exp = String(a * d - b * c); solveStr = `${a}*${d} - ${b}*${c}`;
       } else {
         const k = rand(2, 6), p = rand(2, 5);
         qText = `Find d/dx (${k}x^${p})`;
@@ -3806,6 +3975,48 @@
       }
     }
     updateMatrix3();
+    // Geometry Tab Sub-Filter Pills
+    document.querySelectorAll('.tool-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.dataset.toolFilter;
+        document.querySelectorAll('.tool-filter-btn').forEach((b) => {
+          const active = b.dataset.toolFilter === cat;
+          b.classList.toggle('bg-indigo-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-white', !active);
+          b.classList.toggle('dark:bg-slate-800', !active);
+          b.classList.toggle('text-[var(--text-muted)]', !active);
+        });
+        document.querySelectorAll('.tool-card').forEach((card) => {
+          const show = cat === 'all' || card.dataset.toolCat === cat;
+          card.classList.toggle('hidden', !show);
+        });
+      });
+    });
+
+    // Unit & Number System Converter
+    function updateUnitConv() {
+      const cat = document.getElementById('unitCatSelect').value;
+      const v = parseFloat(document.getElementById('unitInputVal').value);
+      const out = document.getElementById('unitOutput');
+      if (Number.isNaN(v)) { out.innerHTML = '<div>Enter a valid number</div>'; return; }
+      if (cat === 'speed') {
+        out.innerHTML = `<div>${formatNum(v)} km/h = <strong>${formatNum(Number(((v * 5) / 18).toFixed(3)))} m/s</strong></div><div>${formatNum(v)} m/s = <strong>${formatNum(Number(((v * 18) / 5).toFixed(3)))} km/h</strong></div>`;
+      } else if (cat === 'length') {
+        out.innerHTML = `<div>${formatNum(v)} km = <strong>${formatNum(v * 1000)} m</strong> = <strong>${formatNum(v * 100000)} cm</strong></div><div>${formatNum(v)} m = <strong>${formatNum(v * 100)} cm</strong> = <strong>${formatNum(v / 1000)} km</strong></div>`;
+      } else if (cat === 'temp') {
+        const cToF = (v * 9) / 5 + 32;
+        const fToC = ((v - 32) * 5) / 9;
+        out.innerHTML = `<div>${formatNum(v)} °C = <strong>${formatNum(Number(cToF.toFixed(2)))} °F</strong> (${formatNum(Number((v + 273.15).toFixed(2)))} K)</div><div>${formatNum(v)} °F = <strong>${formatNum(Number(fToC.toFixed(2)))} °C</strong></div>`;
+      } else {
+        const n = Math.trunc(Math.abs(v));
+        out.innerHTML = `<div>Decimal: <strong>${n}</strong> → Binary: <strong>${n.toString(2)}</strong></div><div>Octal: <strong>${n.toString(8)}</strong> | Hex: <strong>${n.toString(16).toUpperCase()}</strong></div>`;
+      }
+    }
+    document.getElementById('unitCatSelect').addEventListener('change', updateUnitConv);
+    document.getElementById('unitInputVal').addEventListener('input', updateUnitConv);
+    updateUnitConv();
+
     updateSICI();
     updatePL();
     updateMatrix();
