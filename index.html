@@ -2126,9 +2126,9 @@
       }
 
       // D) Class 11-12 Symbolic Derivative: d/dx(...) or diff(...) or derivative of ...
-      const diffMatch = norm.match(/^(?:d\/dx|diff|derivative\s+of)\s*\(?(.+?)\)?$/i);
+      const diffMatch = norm.match(/^(?:d\/dx|diff|derivative\s+of)\s*(.+)$/i);
       if (diffMatch) {
-        const body = diffMatch[1].trim();
+        const body = diffMatch[1].trim().replace(/^\((.*)\)$/, '$1').trim();
         const v = detectVariable(body);
         const terms = body.replace(/\s+/g, '').replace(/-/g, '+-').split('+').filter(Boolean);
         const derivTerms = [];
@@ -2169,16 +2169,16 @@
       }
 
       // E) Class 12 Symbolic Indefinite Integral: integrate(...) or ∫(...)dx
-      const intMatch = norm.match(/^(?:∫|integrate|integral\s+of)\s*\(?(.+?)\)?(?:\s*d[a-zA-Z])?$/i);
+      const intMatch = norm.match(/^(?:∫|integrate|integral\s+of)\s*(.+?)(?:\s*d[a-zA-Z])?$/i);
       if (intMatch) {
-        const body = intMatch[1].trim();
+        const body = intMatch[1].trim().replace(/^\((.*)\)$/, '$1').trim();
         const v = detectVariable(body);
         const terms = body.replace(/\s+/g, '').replace(/-/g, '+-').split('+').filter(Boolean);
         const intTerms = [];
         const stepLines = [t(`Integrate term-by-term (Power Rule: ∫${v}ⁿ d${v} = ${v}ⁿ⁺¹ / (n+1))`, `समाकलन करें (Power Rule: ∫${v}ⁿ d${v} = ${v}ⁿ⁺¹ / (n+1))`)];
         let ok = terms.length > 0;
         for (const tm of terms) {
-          const pm = tm.match(new RegExp(`^([+-]?\\d*(?:\\.\\d+)?)\\*?${v}(?:\\^(\d+))?$`, 'i'));
+          const pm = tm.match(new RegExp(`^([+-]?\\d*(?:\\.\\d+)?)\\*?${v}(?:\\^(\\d+))?$`, 'i'));
           if (pm) {
             const k = (pm[1] === '' || pm[1] === '+') ? 1 : (pm[1] === '-' ? -1 : Number(pm[1]));
             const p = pm[2] ? parseInt(pm[2], 10) : 1;
