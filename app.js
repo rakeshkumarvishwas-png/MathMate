@@ -363,7 +363,7 @@
       state.geminiKey = k;
       try { if (k) localStorage.setItem('mathmate_gemini_key', k); else localStorage.removeItem('mathmate_gemini_key'); } catch (e) {}
       refreshAiKeyBadge();
-      showToast(k ? 'AI Vision Key ready for this tab only' : 'AI Vision Key cleared');
+      showToast(k ? 'AI Vision Key saved on this device' : 'AI Vision Key cleared');
     });
 
     function extractMathCandidates(text) {
