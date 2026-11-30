@@ -106,3 +106,66 @@
     .grid { display: grid; }
     .w-full { width: 100%; }
     .min-h-screen { min-height: 100vh; }
+
+
+/* V14 Candidate: mobile-first usability and accessibility */
+html {
+  min-width: 320px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+body {
+  min-width: 320px;
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button, input, select, textarea {
+  font: inherit;
+}
+button, [role="button"], label.key-btn {
+  touch-action: manipulation;
+}
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 2px;
+}
+img, canvas, svg {
+  max-width: 100%;
+}
+main {
+  min-width: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.nav-tab {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 2px;
+}
+.nav-tab span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.safe-bottom {
+  padding-bottom: max( env(safe-area-inset-bottom, 0px), 4px );
+}
+input, select, textarea {
+  max-width: 100%;
+}
+@media (max-width: 380px) {
+  header { padding-inline: 8px !important; }
+  header > div:last-child { gap: 3px !important; }
+  #langSelect { max-width: 76px; padding-inline: 4px !important; }
+  .nav-tab span:last-child { font-size: 9px; }
+  main { padding-inline: 10px !important; }
+}
+@media (min-width: 768px) {
+  .nav-tab { min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

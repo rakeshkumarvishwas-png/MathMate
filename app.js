@@ -25,8 +25,8 @@
       if (savedLang && ['bilingual', 'en', 'hi'].includes(savedLang)) state.lang = savedLang;
       const savedExp = localStorage.getItem('mathmate_explain_mode');
       if (savedExp && ['quick', 'full', 'teach'].includes(savedExp)) state.explainMode = savedExp;
-      const savedKey = localStorage.getItem('mathmate_gemini_key');
-      if (savedKey) state.geminiKey = savedKey;
+      // V14 security: never persist API credentials in browser storage.
+      localStorage.removeItem('mathmate_gemini_key');
     } catch (e) {}
 
     if (typeof pdfjsLib !== 'undefined') {
@@ -328,9 +328,9 @@
     document.getElementById('saveGeminiKeyBtn').addEventListener('click', () => {
       const k = geminiKeyInput.value.trim();
       state.geminiKey = k;
-      try { localStorage.setItem('mathmate_gemini_key', k); } catch (e) {}
+      // Keep the credential in memory for this tab only.
       refreshAiKeyBadge();
-      showToast(k ? 'AI Vision Key saved!' : 'AI Vision Key cleared');
+      showToast(k ? 'AI Vision Key ready for this tab only' : 'AI Vision Key cleared');
     });
 
     function extractMathCandidates(text) {
@@ -1383,7 +1383,7 @@
       const typedKey = geminiKeyInput.value.trim();
       if (!state.geminiKey && typedKey) {
         state.geminiKey = typedKey;
-        try { localStorage.setItem('mathmate_gemini_key', typedKey); } catch (e) {}
+        // Keep the credential in memory for this tab only.
         refreshAiKeyBadge();
       }
       if (!state.geminiKey) {
@@ -1453,7 +1453,7 @@
         modelsToTry = [...new Set([...cachedModels, ...modelsToTry])];
       } else {
         try {
-          const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiKey)}`);
+          const listResp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', { headers: { 'x-goog-api-key': state.geminiKey } });
           if (listResp.ok) {
             const listJson = await listResp.json();
             const verScore = (id) => {
@@ -1478,10 +1478,10 @@
       for (const modelId of modelsToTry.slice(0, 6)) {
         try {
           const resp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(state.geminiKey)}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`,
             {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.geminiKey },
               body: JSON.stringify({ contents: [{ parts }] })
             }
           );
