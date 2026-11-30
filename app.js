@@ -26,7 +26,7 @@
       const savedExp = localStorage.getItem('mathmate_explain_mode');
       if (savedExp && ['quick', 'full', 'teach'].includes(savedExp)) state.explainMode = savedExp;
       // V16 security: never persist API credentials in browser storage.
-      localStorage.removeItem('mathmate_gemini_key');
+      const savedKey = localStorage.getItem('mathmate_gemini_key'); if (savedKey) state.geminiKey = savedKey;
     } catch (e) {}
 
     if (typeof pdfjsLib !== 'undefined') {
