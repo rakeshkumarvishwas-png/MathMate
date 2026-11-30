@@ -1492,8 +1492,24 @@
             c.width = Math.round(img.width * scale);
             c.height = Math.round(img.height * scale);
             const ctx = c.getContext('2d');
-            ctx.filter = 'grayscale(100%) contrast(150%) brightness(108%)';
             ctx.drawImage(img, 0, 0, c.width, c.height);
+            const imgData = ctx.getImageData(0, 0, c.width, c.height);
+            const d = imgData.data;
+            let sumL = 0;
+            const lum = new Uint8Array(c.width * c.height);
+            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+              const l = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+              lum[p] = l;
+              sumL += l;
+            }
+            const avgL = sumL / lum.length;
+            const thresh = avgL * 0.84;
+            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+              const v = lum[p] < thresh ? 0 : 255;
+              d[i] = d[i + 1] = d[i + 2] = v;
+              d[i + 3] = 255;
+            }
+            ctx.putImageData(imgData, 0, 0);
             resolve(c.toDataURL('image/png'));
           } catch (e) {
             resolve(dataUrl);
@@ -1509,7 +1525,7 @@
         showToast('OCR library loading or offline — type question manually');
         return;
       }
-      const ocrLang = state.lang === 'en' ? 'eng' : 'hin+eng';
+      const ocrLang = state.lang === 'en' ? 'eng' : state.lang === 'hi' ? 'hin' : 'hin+eng';
       ocrProgressWrap.classList.remove('hidden');
       ocrStatusText.textContent = state.lang === 'en' ? 'Scanning English text...' : 'हिन्दी + English स्कैन हो रहा है...';
       ocrPctText.textContent = '0%';
