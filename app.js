@@ -25,8 +25,8 @@
       if (savedLang && ['bilingual', 'en', 'hi'].includes(savedLang)) state.lang = savedLang;
       const savedExp = localStorage.getItem('mathmate_explain_mode');
       if (savedExp && ['quick', 'full', 'teach'].includes(savedExp)) state.explainMode = savedExp;
-      // V14 security: never persist API credentials in browser storage.
-      localStorage.removeItem('mathmate_gemini_key');
+      const savedKey = localStorage.getItem('mathmate_gemini_key');
+      if (savedKey) state.geminiKey = savedKey;
     } catch (e) {}
 
     if (typeof pdfjsLib !== 'undefined') {
@@ -328,9 +328,12 @@
     document.getElementById('saveGeminiKeyBtn').addEventListener('click', () => {
       const k = geminiKeyInput.value.trim();
       state.geminiKey = k;
-      // Keep the credential in memory for this tab only.
+      try {
+        if (k) localStorage.setItem('mathmate_gemini_key', k);
+        else localStorage.removeItem('mathmate_gemini_key');
+      } catch (e) {}
       refreshAiKeyBadge();
-      showToast(k ? 'AI Vision Key ready for this tab only' : 'AI Vision Key cleared');
+      showToast(k ? 'AI Vision Key saved on this device' : 'AI Vision Key cleared');
     });
 
     function extractMathCandidates(text) {
@@ -1383,7 +1386,7 @@
       const typedKey = geminiKeyInput.value.trim();
       if (!state.geminiKey && typedKey) {
         state.geminiKey = typedKey;
-        // Keep the credential in memory for this tab only.
+        try { localStorage.setItem('mathmate_gemini_key', typedKey); } catch (e) {}
         refreshAiKeyBadge();
       }
       if (!state.geminiKey) {
