@@ -222,6 +222,11 @@
               <img id="scanPreviewImg" alt="Uploaded maths question preview" class="max-w-full max-h-56 object-contain hidden" />
               <canvas id="pdfPreviewCanvas" class="max-w-full max-h-56 object-contain hidden"></canvas>
             </div>
+            <div class="flex items-center justify-end gap-2">
+              <button id="openCropBtn" type="button" class="text-[11px] px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold shadow-sm">
+                ✂️ Crop Particular Question
+              </button>
+            </div>
             <!-- PDF Page Controls -->
             <div id="pdfControls" class="hidden flex items-center justify-between gap-1.5 text-xs flex-wrap">
               <button id="pdfPrevBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/20 text-white font-semibold">← Prev</button>
@@ -1067,7 +1072,33 @@
       </div>
     </div>
 
-    <!-- Toast Notification -->
+    <!-- Image Cropper Modal -->
+    <div id="cropModal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+      <div class="w-full max-w-lg bg-[var(--bg-card)] rounded-3xl p-4 space-y-3 border border-slate-200 dark:border-slate-800 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">✂️ Crop Particular Question</h3>
+            <p class="text-[11px] text-[var(--text-muted)]">Drag finger / mouse around the exact question</p>
+          </div>
+          <button id="cropCancelBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="relative w-full bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-700">
+          <canvas id="cropCanvas" class="max-w-full max-h-[55vh] block touch-none cursor-crosshair"></canvas>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="cropSkipBtn" type="button" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] text-xs font-bold border border-slate-200 dark:border-slate-700">
+            Use Full Image
+          </button>
+          <button id="cropApplyBtn" type="button" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+            ✂️ Crop &amp; Scan
+          </button>
+        </div>
+      </div>
+    </div>
+
+        <!-- Toast Notification -->
     <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg">
       Copied!
     </div>
@@ -1501,7 +1532,7 @@
         scanPreviewImg.classList.remove('hidden');
         pdfPreviewCanvas.classList.add('hidden');
         pdfControls.classList.add('hidden');
-        runOcrOnSource(state.currentImageDataUrl);
+        openCropModal(state.currentImageDataUrl);
       };
       reader.readAsDataURL(file);
     }
@@ -4040,6 +4071,135 @@
     updateMatrix();
     generateQuiz();
     renderBookmarks();
+
+    // ==================== TOUCH IMAGE CROPPER ====================
+    const cropModal = document.getElementById('cropModal');
+    const cropCanvas = document.getElementById('cropCanvas');
+    let cropImgObj = null;
+    let cropRect = null; // { x, y, w, h } in canvas CSS/internal coords
+    let cropDragStart = null;
+
+    function drawCropCanvas() {
+      if (!cropImgObj || !cropCanvas) return;
+      const ctx = cropCanvas.getContext('2d');
+      const w = cropCanvas.width, h = cropCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(cropImgObj, 0, 0, w, h);
+
+      if (cropRect && Math.abs(cropRect.w) > 8 && Math.abs(cropRect.h) > 8) {
+        const rx = cropRect.w >= 0 ? cropRect.x : cropRect.x + cropRect.w;
+        const ry = cropRect.h >= 0 ? cropRect.y : cropRect.y + cropRect.h;
+        const rw = Math.abs(cropRect.w);
+        const rh = Math.abs(cropRect.h);
+
+        // Dim outside crop box
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+        ctx.fillRect(0, 0, w, ry);
+        ctx.fillRect(0, ry + rh, w, h - (ry + rh));
+        ctx.fillRect(0, ry, rx, rh);
+        ctx.fillRect(rx + rw, ry, w - (rx + rw), rh);
+
+        // Bright selection border
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
+    }
+
+    function openCropModal(dataUrl) {
+      if (!dataUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        cropImgObj = img;
+        const maxW = Math.min(460, window.innerWidth - 48);
+        const maxH = Math.min(420, window.innerHeight * 0.52);
+        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+        cropCanvas.width = Math.max(200, Math.round(img.width * scale));
+        cropCanvas.height = Math.max(140, Math.round(img.height * scale));
+        // Default initial selection box in center (70% width, 45% height)
+        cropRect = {
+          x: Math.round(cropCanvas.width * 0.1),
+          y: Math.round(cropCanvas.height * 0.25),
+          w: Math.round(cropCanvas.width * 0.8),
+          h: Math.round(cropCanvas.height * 0.45)
+        };
+        cropModal.classList.remove('hidden');
+        drawCropCanvas();
+      };
+      img.src = dataUrl;
+    }
+
+    function getCropPointerPos(e) {
+      const rect = cropCanvas.getBoundingClientRect();
+      const sx = cropCanvas.width / rect.width;
+      const sy = cropCanvas.height / rect.height;
+      return {
+        x: Math.max(0, Math.min(cropCanvas.width, (e.clientX - rect.left) * sx)),
+        y: Math.max(0, Math.min(cropCanvas.height, (e.clientY - rect.top) * sy))
+      };
+    }
+
+    cropCanvas.addEventListener('pointerdown', (e) => {
+      cropCanvas.setPointerCapture(e.pointerId);
+      const pos = getCropPointerPos(e);
+      cropDragStart = pos;
+      cropRect = { x: pos.x, y: pos.y, w: 0, h: 0 };
+      drawCropCanvas();
+    });
+    cropCanvas.addEventListener('pointermove', (e) => {
+      if (!cropDragStart) return;
+      const pos = getCropPointerPos(e);
+      cropRect = { x: cropDragStart.x, y: cropDragStart.y, w: pos.x - cropDragStart.x, h: pos.y - cropDragStart.y };
+      drawCropCanvas();
+    });
+    cropCanvas.addEventListener('pointerup', () => { cropDragStart = null; });
+    cropCanvas.addEventListener('pointercancel', () => { cropDragStart = null; });
+
+    document.getElementById('openCropBtn').addEventListener('click', () => {
+      if (state.currentImageDataUrl) openCropModal(state.currentImageDataUrl);
+    });
+
+    document.getElementById('cropCancelBtn').addEventListener('click', () => {
+      cropModal.classList.add('hidden');
+    });
+
+    document.getElementById('cropSkipBtn').addEventListener('click', () => {
+      cropModal.classList.add('hidden');
+      if (state.currentImageDataUrl) runOcrOnSource(state.currentImageDataUrl);
+    });
+
+    document.getElementById('cropApplyBtn').addEventListener('click', () => {
+      if (!cropImgObj || !cropRect) {
+        cropModal.classList.add('hidden');
+        return;
+      }
+      const rx = cropRect.w >= 0 ? cropRect.x : cropRect.x + cropRect.w;
+      const ry = cropRect.h >= 0 ? cropRect.y : cropRect.y + cropRect.h;
+      const rw = Math.abs(cropRect.w);
+      const rh = Math.abs(cropRect.h);
+      if (rw < 10 || rh < 10) {
+        showToast(t('Drag a box around the question first', 'सवाल के चारों ओर बॉक्स खींचें'));
+        return;
+      }
+      // Crop at full original image resolution!
+      const scaleX = cropImgObj.width / cropCanvas.width;
+      const scaleY = cropImgObj.height / cropCanvas.height;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = Math.max(20, Math.round(rw * scaleX));
+      outCanvas.height = Math.max(20, Math.round(rh * scaleY));
+      outCanvas.getContext('2d').drawImage(
+        cropImgObj,
+        rx * scaleX, ry * scaleY, rw * scaleX, rh * scaleY,
+        0, 0, outCanvas.width, outCanvas.height
+      );
+      const croppedUrl = outCanvas.toDataURL('image/png');
+      state.currentImageDataUrl = croppedUrl;
+      scanPreviewImg.src = croppedUrl;
+      scanPreviewImg.classList.remove('hidden');
+      pdfPreviewCanvas.classList.add('hidden');
+      cropModal.classList.add('hidden');
+      runOcrOnSource(croppedUrl);
+    });
 
     // ==================== INIT ====================
     applyTheme();
