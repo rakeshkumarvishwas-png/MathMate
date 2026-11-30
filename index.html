@@ -222,7 +222,13 @@
               <img id="scanPreviewImg" alt="Uploaded maths question preview" class="max-w-full max-h-56 object-contain hidden" />
               <canvas id="pdfPreviewCanvas" class="max-w-full max-h-56 object-contain hidden"></canvas>
             </div>
-            <div class="flex items-center justify-end gap-2">
+            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+              <button id="saveCroppedBtn" type="button" class="text-[11px] px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-semibold border border-white/25">
+                💾 Save Photo
+              </button>
+              <button id="openLensBtn" type="button" class="text-[11px] px-2.5 py-1.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-bold shadow-sm">
+                📸 Google Lens
+              </button>
               <button id="openCropBtn" type="button" class="text-[11px] px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold shadow-sm">
                 ✂️ Crop Particular Question
               </button>
@@ -399,6 +405,7 @@
                 <button type="button" data-exp-mode="full" class="exp-mode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-[var(--text-muted)]">Full</button>
                 <button type="button" data-exp-mode="teach" class="exp-mode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-600 text-white">👨‍🏫 Teach Me</button>
               </div>
+              <button id="googleSearchBtn" type="button" title="Search question on Google" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/70 font-semibold">🔍 Google</button>
               <button id="scanPlotGraphBtn" type="button" title="Plot on Graph" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 font-semibold">📈 Graph</button>
               <button id="saveBookmarkBtn" type="button" title="Save for Revision" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/70 font-semibold">⭐ Save</button>
               <button id="printSolBtn" type="button" title="Print or Save PDF" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold">🖨️ PDF</button>
@@ -2474,10 +2481,11 @@
       }
 
       // 4. Fallback message if complex word problem
+      const gUrl = 'https://www.google.com/search?q=' + encodeURIComponent(raw + ' math solution');
       ansBox.textContent = t('Complex / Word Problem Detected', 'जटिल / शब्द समस्या');
       stepsList.innerHTML = `
-        <li>${escapeHtml(t('Simplify the text into an equation (e.g. 2x + 5 = 15) above, OR', 'ऊपर सवाल को समीकरण (जैसे 2x + 5 = 15) के रूप में लिखें, या'))}</li>
-        <li>${escapeHtml(t('Add your Gemini API Key in AI Vision Settings and tap "AI Vision Solve" for full photo/word-problem solving.', 'फोटो/वर्ड प्रॉब्लम के लिए AI Vision Settings में Gemini API Key डालकर "AI Vision Solve" दबाएं।'))}</li>
+        <li>${escapeHtml(t('Simplify the text into an equation (e.g. 2x + 5 = 15) above, OR tap "✨ AI Vision Solve".', 'ऊपर सवाल को समीकरण के रूप में लिखें, या "✨ AI Vision Solve" दबाएं।'))}</li>
+        <li><a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-bold text-sky-600 dark:text-sky-400 underline">🔍 ${escapeHtml(t('Search this question directly on Google →', 'इस सवाल को सीधे Google पर खोजें →'))}</a></li>
       `;
     }
 
@@ -4202,6 +4210,24 @@
     cropCanvas.addEventListener('pointerup', () => { cropDragStart = null; });
     cropCanvas.addEventListener('pointercancel', () => { cropDragStart = null; });
 
+    document.getElementById('saveCroppedBtn').addEventListener('click', () => {
+      if (!state.currentImageDataUrl) {
+        showToast(t('No photo to save', 'सेव करने के लिए कोई फोटो नहीं है'));
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = state.currentImageDataUrl;
+      a.download = 'MathMate-Question.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(t('Cropped photo saved!', 'क्रॉप की गई फोटो सेव हो गई!'));
+    });
+
+    document.getElementById('openLensBtn').addEventListener('click', () => {
+      window.open('https://lens.google.com/', '_blank', 'noopener,noreferrer');
+    });
+
     document.getElementById('openCropBtn').addEventListener('click', () => {
       if (state.currentImageDataUrl) openCropModal(state.currentImageDataUrl);
     });
@@ -4246,6 +4272,15 @@
       pdfPreviewCanvas.classList.add('hidden');
       cropModal.classList.add('hidden');
       runOcrOnSource(croppedUrl);
+    });
+
+    document.getElementById('googleSearchBtn').addEventListener('click', () => {
+      const q = scanQuestionInput.value.trim();
+      if (!q) {
+        showToast(t('Enter or scan a question first', 'पहले कोई सवाल लिखें या स्कैन करें'));
+        return;
+      }
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' step by step solution'), '_blank', 'noopener,noreferrer');
     });
 
     // ==================== INIT ====================
