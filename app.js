@@ -2367,7 +2367,7 @@
       }
       const rec = new SpeechRec();
       activeRecognition = rec;
-      rec.lang = state.lang === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.lang = state.lang === 'en' ? 'en-IN' : 'hi-IN';
       rec.interimResults = true;
       rec.continuous = false;
       rec.maxAlternatives = 1;
