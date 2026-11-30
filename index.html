@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>MathMate — Camera, PDF &amp; Step-by-Step Maths Solver</title>
-  <meta name="theme-color" content="#4f46e5" />
+  <meta name="theme-color" content="#24276a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -80,6 +80,35 @@
 
       <!-- ==================== TAB 0: SCAN (CAMERA / SCREENSHOT / PDF) ==================== -->
       <section id="tab-scan" class="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+        <!-- Premium home dashboard / welcome hero -->
+        <div class="home-dashboard lg:col-span-12">
+          <div class="home-hero">
+            <div class="home-hero-copy">
+              <div class="home-eyebrow"><span class="home-live-dot"></span> YOUR PERSONAL MATH STUDIO</div>
+              <h2>Math made <span>clear.</span><br class="hidden sm:block"/>One step at a time.</h2>
+              <p>Scan a question, explore the method, and build confidence with every solution.</p>
+              <div class="home-hero-actions">
+                <button type="button" class="home-primary-action" id="homeStartScanBtn"><span>⌁</span> Start solving <b>→</b></button>
+                <span class="home-trust-note"><span>✦</span> Learn • Practice • Improve</span>
+              </div>
+            </div>
+            <div class="home-math-art" aria-hidden="true">
+              <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+              <div class="art-glow"></div>
+              <div class="art-card art-card-back"><span>f(x)</span><small>∫  ·  √  ·  π</small></div>
+              <div class="art-card art-card-main"><span class="art-sigma">∑</span><strong>x² + y²</strong><small>Explore the logic</small></div>
+              <div class="art-float art-float-one">π</div><div class="art-float art-float-two">√x</div>
+              <span class="art-spark spark-one">✦</span><span class="art-spark spark-two">✧</span>
+            </div>
+          </div>
+          <div class="home-quick-grid" aria-label="MathMate tools">
+            <button type="button" class="home-quick-card quick-scan" data-home-target="scan"><span class="quick-icon">⌕</span><span><b>Smart Scan</b><small>Camera · Image · PDF</small></span><i>↗</i></button>
+            <button type="button" class="home-quick-card quick-calc" data-home-target="calc"><span class="quick-icon">＋</span><span><b>Calculator</b><small>Scientific maths</small></span><i>↗</i></button>
+            <button type="button" class="home-quick-card quick-algebra" data-home-target="algebra"><span class="quick-icon">x²</span><span><b>Algebra Lab</b><small>Equations & formulas</small></span><i>↗</i></button>
+            <button type="button" class="home-quick-card quick-practice" data-home-target="practice"><span class="quick-icon">✧</span><span><b>Practice</b><small>Sharpen your skills</small></span><i>↗</i></button>
+          </div>
+          <div class="home-section-heading"><div><span>MADE FOR EVERY LEARNER</span><h3>Your maths workspace</h3></div><span class="home-section-mark">MATHMATE <b>V16</b></span></div>
+        </div>
         <div class="lg:col-span-6 space-y-3.5">
         <!-- Upload / Camera Action Card -->
         <div id="scanDropZone" class="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 text-white p-4 sm:p-5 shadow-lg space-y-3.5">

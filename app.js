@@ -25,8 +25,8 @@
       if (savedLang && ['bilingual', 'en', 'hi'].includes(savedLang)) state.lang = savedLang;
       const savedExp = localStorage.getItem('mathmate_explain_mode');
       if (savedExp && ['quick', 'full', 'teach'].includes(savedExp)) state.explainMode = savedExp;
-      const savedKey = localStorage.getItem('mathmate_gemini_key');
-      if (savedKey) state.geminiKey = savedKey;
+      // V16 security: never persist API credentials in browser storage.
+      localStorage.removeItem('mathmate_gemini_key');
     } catch (e) {}
 
     if (typeof pdfjsLib !== 'undefined') {
@@ -164,6 +164,30 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
+    // Premium home dashboard shortcuts
+    document.querySelectorAll('[data-home-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.homeTarget;
+        switchTab(target);
+        if (target === 'scan') {
+          const zone = document.getElementById('scanDropZone');
+          if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+    const homeStartScanBtn = document.getElementById('homeStartScanBtn');
+    if (homeStartScanBtn) homeStartScanBtn.addEventListener('click', () => {
+      const zone = document.getElementById('scanDropZone');
+      if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const camera = document.getElementById('cameraInput');
+      if (camera && window.matchMedia('(max-width: 640px)').matches) {
+        // Keep the action explicit; the user chooses camera or another input.
+        document.querySelector('label[for="cameraInput"]')?.focus();
+      }
+    });
+
     // ==================== SAFE MATH PARSER & EVALUATOR ====================
     function factorial(n) {
       if (n < 0 || !Number.isInteger(n) || n > 170) throw new Error('Factorial needs integer 0..170');
@@ -251,6 +275,15 @@
         expr = expr.replace(/\b(x)\b/gi, 'x');
       }
       expr = expr.replace(/\^/g, '**');
+
+      // JavaScript rejects unary minus directly before exponentiation (e.g. -2**2),
+      // while standard mathematics defines it as -(2**2). Normalize this common
+      // school-math form before compiling, preserving the surrounding operator.
+      const atom = '(?:\\d+(?:\\.\\d+)?|[a-zA-Z]\\w*\\([^()]*\\)|[a-zA-Z]\\w*|\\([^()]*\\))';
+      const unaryPowerRe = new RegExp('(^|[+\\-*/(])\\s*-' + '(' + atom + ')' + '\\*\\*(' + atom + '(?:\\*\\*' + atom + ')*)', 'g');
+      expr = expr.replace(unaryPowerRe, (_, prefix, base, power) =>
+        prefix === '-' ? `${prefix}(-(${base}**${power}))` : `${prefix}-(${base}**${power})`
+      );
 
       const stripped = expr
         .replace(/\b(sin|cos|tan|sec|csc|cosec|cot|asin|acos|atan|sqrt|cbrt|log|ln|abs|fact|gcd|lcm|pi|e)\b/gi, '')
