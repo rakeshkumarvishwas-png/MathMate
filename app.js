@@ -1453,9 +1453,7 @@
         modelsToTry = [...new Set([...cachedModels, ...modelsToTry])];
       } else {
         try {
-          const listResp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-            headers: { 'x-goog-api-key': state.geminiKey }
-          });
+          const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.geminiKey)}`);
           if (listResp.ok) {
             const listJson = await listResp.json();
             const verScore = (id) => {
@@ -1480,13 +1478,10 @@
       for (const modelId of modelsToTry.slice(0, 6)) {
         try {
           const resp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(state.geminiKey)}`,
             {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': state.geminiKey
-              },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ contents: [{ parts }] })
             }
           );
