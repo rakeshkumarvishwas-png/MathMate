@@ -2495,6 +2495,15 @@
       }
     });
 
+    document.getElementById('toggleMathToolBtn').addEventListener('click', () => {
+      const body = document.getElementById('mathInputBody');
+      const arrow = document.getElementById('mathToolArrow');
+      const btn = document.getElementById('toggleMathToolBtn');
+      const isHidden = body.classList.toggle('hidden');
+      if (arrow) arrow.textContent = isHidden ? '▸' : '▾';
+      if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
+    });
+
     document.getElementById('toggleMathTableBtn').addEventListener('click', () => {
       document.getElementById('mathRefTableWrap').classList.toggle('hidden');
     });
