@@ -2363,20 +2363,38 @@
         }
       }
 
-      const avgWords = norm.match(/^(?:average|avg|mean)\s*(?:of)?\s*[:\-]?\s*([\d.,\s]+)$/i);
-      if (avgWords) {
-        const nums = avgWords[1].split(/[,\s]+/).map(Number).filter((x) => !Number.isNaN(x));
+      const statsWords = norm.match(/^(?:average|avg|mean|median|mode|variance|sd|std\s*dev|standard\s*deviation|stats|statistics)\s*(?:of)?\s*[:\-]?\s*([\d.,\s-]+)$/i);
+      if (statsWords) {
+        const nums = statsWords[1].split(/[,\s]+/).map(Number).filter((x) => !Number.isNaN(x));
         if (nums.length > 0) {
-          const sum = nums.reduce((a, b) => a + b, 0);
-          const avg = sum / nums.length;
+          const sorted = [...nums].sort((a, b) => a - b);
+          const n = sorted.length;
+          const sum = sorted.reduce((a, b) => a + b, 0);
+          const mean = sum / n;
+          const median = n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+          const freq = {}; let maxF = 0;
+          sorted.forEach((v) => { freq[v] = (freq[v] || 0) + 1; if (freq[v] > maxF) maxF = freq[v]; });
+          const modes = Object.keys(freq).filter((k) => freq[k] === maxF);
+          const modeStr = maxF === 1 ? t('No unique mode', 'कोई विशिष्ट बहुलक नहीं') : modes.join(', ');
+          const variance = sorted.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / n;
+          const sd = Math.sqrt(variance);
           const steps = [
-            t(`Numbers (${nums.length}): ${nums.join(', ')}`, `संख्याएं (${nums.length}): ${nums.join(', ')}`),
-            t(`Sum = ${formatNum(sum)}`, `योग = ${formatNum(sum)}`),
-            t(`Average = ${formatNum(sum)} / ${nums.length} = ${formatNum(Number(avg.toFixed(3)))}`, `औसत = ${formatNum(Number(avg.toFixed(3)))}`)
+            t(`Sorted data (N = ${n}): ${sorted.join(', ')}`, `आरोही क्रम में डेटा (N = ${n}): ${sorted.join(', ')}`),
+            t(`Mean (माध्य) = ${formatNum(sum)} / ${n} = ${formatNum(Number(mean.toFixed(4)))}`, `माध्य (Mean) = ${formatNum(sum)} / ${n} = ${formatNum(Number(mean.toFixed(4)))}`),
+            t(`Median (माध्यिका) = ${formatNum(median)}`, `माध्यिका (Median) = ${formatNum(median)}`),
+            t(`Mode (बहुलक) = ${modeStr}`, `बहुलक (Mode) = ${modeStr}`),
+            t(`Variance (σ²) = ${formatNum(Number(variance.toFixed(4)))}, Std Dev (σ) = ${formatNum(Number(sd.toFixed(4)))}`, `प्रसरण (σ²) = ${formatNum(Number(variance.toFixed(4)))}, मानक विचलन (σ) = ${formatNum(Number(sd.toFixed(4)))}`)
           ];
-          ansBox.innerHTML = formatMathHtml(`${t('Average', 'औसत')}: ${formatNum(Number(avg.toFixed(3)))}`);
+          const lower = norm.toLowerCase();
+          let primary = `Mean = ${formatNum(Number(mean.toFixed(3)))}, Median = ${formatNum(median)}`;
+          if (lower.startsWith('median')) primary = `${t('Median', 'माध्यिका')}: ${formatNum(median)}`;
+          else if (lower.startsWith('mode')) primary = `${t('Mode', 'बहुलक')}: ${modeStr}`;
+          else if (lower.startsWith('variance')) primary = `${t('Variance (σ²)', 'प्रसरण (σ²)')}: ${formatNum(Number(variance.toFixed(4)))}`;
+          else if (lower.startsWith('sd') || lower.startsWith('std')) primary = `${t('Std Dev (σ)', 'मानक विचलन (σ)')}: ${formatNum(Number(sd.toFixed(4)))}`;
+          else if (lower.startsWith('average') || lower.startsWith('avg') || lower.startsWith('mean')) primary = `${t('Mean / Average', 'माध्य / औसत')}: ${formatNum(Number(mean.toFixed(3)))}`;
+          ansBox.innerHTML = formatMathHtml(primary);
           stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
-          if (record) addHistory(raw, formatNum(Number(avg.toFixed(3))));
+          if (record) addHistory(raw, primary);
           return;
         }
       }
