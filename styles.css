@@ -169,3 +169,15 @@ input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+
+html { scroll-behavior: smooth; }
+main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !important; }
+.nav-tab.text-indigo-600 {
+  background: rgba(79, 70, 229, 0.08);
+  border-radius: 14px;
+  margin: 4px 2px;
+}
+.dark .nav-tab.text-indigo-600 {
+  background: rgba(99, 102, 241, 0.16);
+}

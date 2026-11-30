@@ -1588,7 +1588,13 @@
       }
     });
 
-    document.getElementById('scanSolveBtn').addEventListener('click', () => solveScannedQuestion(true));
+    document.getElementById('scanSolveBtn').addEventListener('click', () => {
+      solveScannedQuestion(true);
+      if (window.innerWidth < 1024) {
+        const sc = document.getElementById('scanSolutionCard');
+        if (sc) sc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
     document.getElementById('scanAiSolveBtn').addEventListener('click', solveWithAiVision);
 
     // ==================== CALCULATOR LOGIC ====================
