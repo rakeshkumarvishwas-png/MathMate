@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start">
   <!-- App Shell (Phone-friendly centered container) -->
@@ -30,7 +30,7 @@
     <!-- Top Header -->
     <header class="sticky top-0 z-20 px-3 py-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-1.5 shadow-xs">
       <div class="flex items-center gap-1 shrink-0">
-        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-center font-bold text-base shadow-md ring-2 ring-indigo-500/20 shrink-0">
           ∑
         </div>
         <div>
@@ -82,7 +82,7 @@
       <section id="tab-scan" class="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
         <div class="lg:col-span-6 space-y-3.5">
         <!-- Upload / Camera Action Card -->
-        <div id="scanDropZone" class="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 text-white p-4 sm:p-5 shadow-lg space-y-3.5">
+        <div id="scanDropZone" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-violet-600 to-fuchsia-600 text-white p-4 sm:p-5 shadow-xl space-y-3.5">
           <div class="flex items-start justify-between gap-2">
             <div>
               <span class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white mb-1">Smart Maths Studio</span>
@@ -113,6 +113,19 @@
               <span class="text-xs font-bold">PDF</span>
             </label>
             <input id="pdfInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+          </div>
+
+          <!-- Quick Studio Shortcuts -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+            <button id="heroOpenFormulasBtn" type="button" class="shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold border border-white/20 backdrop-blur-sm">
+              📖 Class 6–10 Formulas
+            </button>
+            <button id="heroOpenQuizBtn" type="button" class="shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold border border-white/20 backdrop-blur-sm">
+              🎯 Practice Quiz
+            </button>
+            <button id="heroOpenGraphBtn" type="button" class="shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold border border-white/20 backdrop-blur-sm">
+              📈 Graph Plotter
+            </button>
           </div>
 
           <!-- Preview Area -->
@@ -156,7 +169,7 @@
         </div>
 
         <!-- Extracted / Editable Question Card -->
-        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+        <div class="rounded-3xl bg-[var(--bg-card)] border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-md space-y-3">
           <div class="flex items-center justify-between gap-2">
             <label for="scanQuestionInput" class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Detected Question (Editable)</label>
             <div class="flex items-center gap-1.5">
@@ -1060,6 +1073,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
