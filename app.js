@@ -67,6 +67,7 @@
     langSelect.value = state.lang;
 
     function updateLangUI() {
+      document.documentElement.lang = state.lang === 'hi' ? 'hi' : 'en';
       const badgeMap = { bilingual: 'EN + हिं', en: 'English', hi: 'हिन्दी' };
       document.getElementById('scanSolBadge').textContent = badgeMap[state.lang];
       document.getElementById('scanTitle').textContent = t('Camera, Screenshot & PDF Solver', 'कैमरा, स्क्रीनशॉट और PDF सॉल्वर');
@@ -249,6 +250,10 @@
     function compileExpression(rawExpr, allowX = false) {
       let expr = (rawExpr || '').trim();
       if (!expr) throw new Error('Empty expression');
+      // Strip thousand-separator commas like 1,000 or 12,50,000 (keep function arg commas like gcd(12, 18))
+      expr = expr.replace(/(\d),(?=\d{2,3}(?:,|\b))/g, '$1');
+      // Normalize uppercase math functions & constants (SIN(30) -> sin(30), PI -> pi)
+      expr = expr.replace(/\b(SIN|COS|TAN|SEC|CSC|COSEC|COT|ASIN|ACOS|ATAN|SQRT|CBRT|LOG|LN|ABS|FACT|GCD|LCM|PI)\b/gi, (m) => m.toLowerCase());
       expr = expr
         .replace(/°/g, '')
         .replace(/²/g, '^2')
@@ -258,37 +263,42 @@
         .replace(/−/g, '-')
         .replace(/π/g, 'pi')
         .replace(/√\(/g, 'sqrt(')
-        .replace(/\b(sin|cos|tan|sec|csc|cosec|cot)\^(\d+)\(([^()]+)\)/gi, '($1($3))^$2');
-      expr = expr
+        .replace(/√(\d+(?:\.\d+)?|[a-zA-Z]+)/g, 'sqrt($1)')
+        .replace(/\b(sin|cos|tan|sec|csc|cosec|cot)\^(\d+)\(([^()]+)\)/gi, '($1($3))^$2')
         .replace(/\b(sin|cos|tan|sec|csc|cosec|cot)\^(\d+)\s*(\d+(?:\.\d+)?)\b/gi, '($1($3))^$2')
-        .replace(/\b(sin|cos|tan|sec|csc|cosec|cot|log|ln)\s*(\d+(?:\.\d+)?)\b/gi, '$1($2)');
+        .replace(/\b(sin|cos|tan|sec|csc|cosec|cot|log|ln|sqrt|cbrt)\s+(\d+(?:\.\d+)?)\b/gi, '$1($2)')
+        .replace(/\b(sin|cos|tan|sec|csc|cosec|cot)(\d+(?:\.\d+)?)\b/gi, '$1($2)');
 
+      // Handle factorial n! -> fact(n)
       expr = expr.replace(/(\d+(?:\.\d+)?|\([^()]+\))!/g, 'fact($1)');
-      expr = expr.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+      // Handle percentage ONLY when % is NOT followed by another operand (so 10%3 stays modulo = 1!)
+      expr = expr.replace(/(\d+(?:\.\d+)?)%(?!\s*[\d(a-zA-Z.])/g, '($1/100)');
+      // Implicit multiplication
       expr = expr
-        .replace(/(\d)(x|pi|e|sin|cos|tan|sec|csc|cosec|cot|sqrt|log|ln|abs)\b/gi, '$1*$2')
+        .replace(/(\d)(x|pi|e|sin|cos|tan|sec|csc|cosec|cot|sqrt|cbrt|log|ln|abs)\b/gi, '$1*$2')
         .replace(/(\d)\(/g, '$1*(')
-        .replace(/\)(x|\d|pi|e|sin|cos|tan|sec|csc|cosec|cot|sqrt|log|ln|abs)/gi, ')*$1')
+        .replace(/\)(x|\d|pi|e|sin|cos|tan|sec|csc|cosec|cot|sqrt|cbrt|log|ln|abs)/gi, ')*$1')
         .replace(/\)\(/g, ')*(');
 
       if (allowX) {
         expr = expr.replace(/\b(x)\b/gi, 'x');
       }
-      expr = expr.replace(/\^/g, '**');
 
-      // JavaScript rejects unary minus directly before exponentiation (e.g. -2**2),
-      // while standard mathematics defines it as -(2**2). Normalize this common
-      // school-math form before compiling, preserving the surrounding operator.
-      const atom = '(?:\\d+(?:\\.\\d+)?|[a-zA-Z]\\w*\\([^()]*\\)|[a-zA-Z]\\w*|\\([^()]*\\))';
-      const unaryPowerRe = new RegExp('(^|[+\\-*/(])\\s*-' + '(' + atom + ')' + '\\*\\*(' + atom + '(?:\\*\\*' + atom + ')*)', 'g');
-      expr = expr.replace(unaryPowerRe, (_, prefix, base, power) =>
-        prefix === '-' ? `${prefix}(-(${base}**${power}))` : `${prefix}-(${base}**${power})`
-      );
+      // Convert ^ to Math.pow() safely so -2^-2 evaluates cleanly as -(2^-2) = -0.25 without JS SyntaxError
+      while (/\^/.test(expr)) {
+        const next = expr.replace(/(\([^()]+\)|[a-zA-Z_][a-zA-Z0-9_]*\([^()]*\)|[a-zA-Z0-9_.]+)\s*\^\s*(-?\([^()]+\)|-?[a-zA-Z_][a-zA-Z0-9_]*\([^()]*\)|-?[a-zA-Z0-9_.]+)/, 'Math.pow($1,$2)');
+        if (next === expr) {
+          expr = expr.replace(/\^/g, '**');
+          break;
+        }
+        expr = next;
+      }
 
       const stripped = expr
+        .replace(/Math\.pow/g, '')
         .replace(/\b(sin|cos|tan|sec|csc|cosec|cot|asin|acos|atan|sqrt|cbrt|log|ln|abs|fact|gcd|lcm|pi|e)\b/gi, '')
         .replace(allowX ? /\bx\b/g : /$^/, '')
-        .replace(/[0-9+\-*/().,\s*]/g, '');
+        .replace(/[0-9+\-*/()%.,\s*]/g, '');
       if (stripped.length > 0) {
         throw new Error('Unsupported symbol: ' + stripped[0]);
       }
@@ -297,13 +307,35 @@
       const fromRad = (v) => (state.angleMode === 'DEG' ? (v * 180) / Math.PI : v);
 
       const scope = {
-        sin: (v) => Math.sin(toRad(v)),
-        cos: (v) => Math.cos(toRad(v)),
-        tan: (v) => Math.tan(toRad(v)),
-        sec: (v) => 1 / Math.cos(toRad(v)),
-        csc: (v) => 1 / Math.sin(toRad(v)),
-        cosec: (v) => 1 / Math.sin(toRad(v)),
-        cot: (v) => 1 / Math.tan(toRad(v)),
+        sin: (v) => { const r = Math.sin(toRad(v)); return Math.abs(r) < 1e-14 ? 0 : r; },
+        cos: (v) => { const r = Math.cos(toRad(v)); return Math.abs(r) < 1e-14 ? 0 : r; },
+        tan: (v) => {
+          const rad = toRad(v);
+          if (Math.abs(Math.cos(rad)) < 1e-12) throw new Error('Undefined (tan asymptote)');
+          const r = Math.tan(rad);
+          return Math.abs(r) < 1e-14 ? 0 : r;
+        },
+        sec: (v) => {
+          const c = Math.cos(toRad(v));
+          if (Math.abs(c) < 1e-12) throw new Error('Undefined (sec asymptote)');
+          return 1 / c;
+        },
+        csc: (v) => {
+          const sn = Math.sin(toRad(v));
+          if (Math.abs(sn) < 1e-12) throw new Error('Undefined (cosec asymptote)');
+          return 1 / sn;
+        },
+        cosec: (v) => {
+          const sn = Math.sin(toRad(v));
+          if (Math.abs(sn) < 1e-12) throw new Error('Undefined (cosec asymptote)');
+          return 1 / sn;
+        },
+        cot: (v) => {
+          const rad = toRad(v);
+          if (Math.abs(Math.sin(rad)) < 1e-12) throw new Error('Undefined (cot asymptote)');
+          const r = Math.cos(rad) / Math.sin(rad);
+          return Math.abs(r) < 1e-14 ? 0 : r;
+        },
         asin: (v) => fromRad(Math.asin(v)),
         acos: (v) => fromRad(Math.acos(v)),
         atan: (v) => fromRad(Math.atan(v)),
@@ -312,8 +344,8 @@
           if (v < 0) throw new Error('Square root of negative number');
           return Math.sqrt(v);
         },
-        log: (v) => Math.log10(v),
-        ln: (v) => Math.log(v),
+        log: (v) => { if (v <= 0) throw new Error('Logarithm undefined for <= 0'); return Math.log10(v); },
+        ln: (v) => { if (v <= 0) throw new Error('Logarithm undefined for <= 0'); return Math.log(v); },
         abs: (v) => Math.abs(v),
         fact: factorial,
         gcd: (a, b) => gcd(Math.round(a), Math.round(b)),
@@ -2783,7 +2815,7 @@
     });
 
     // Register Service Worker on HTTPS (GitHub Pages) for offline PWA
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
 
