@@ -3300,45 +3300,76 @@
     updateFrac();
 
 
-    // ==================== CLASS 6-10 TOPIC-WISE BILINGUAL FORMULAS ====================
+    // ==================== NCERT CLASS 6-10 CHAPTER-WISE BILINGUAL FORMULAS ====================
     const class6to10Formulas = {
       '6': [
-        { topic: 'Number System (संख्या पद्धति)', items: ['LCM × HCF = Product of 2 Numbers (दो संख्याओं का गुणनफल)', 'Dividend = Divisor × Quotient + Remainder (भाज्य = भाजक × भागफल + शेषफल)'] },
-        { topic: 'Mensuration (क्षेत्रमिति)', items: ['Square Perimeter (वर्ग का परिमाप) = 4 × side', 'Square Area (वर्ग का क्षेत्रफल) = side²', 'Rectangle Perimeter (आयत का परिमाप) = 2 × (l + b)', 'Rectangle Area (आयत का क्षेत्रफल) = l × b'] },
-        { topic: 'Ratio & Percentage (अनुपात और प्रतिशत)', items: ['Proportion (समानुपात): a : b :: c : d ⇒ a × d = b × c', 'Percentage (प्रतिशत) = (Part / Whole) × 100'] }
+        { topic: 'Ch 1: Knowing Our Numbers / Patterns (अपनी संख्याओं की जानकारी)', items: ['1 Lakh = 1,00,000 = 100 Thousands | 1 Crore = 1,00,00,000 = 100 Lakhs', '1 Million = 10 Lakhs | 1 Billion = 100 Crores'] },
+        { topic: 'Ch 2: Whole Numbers (पूर्ण संख्याएँ)', items: ['Commutative (क्रमविनिमेय): a + b = b + a, a × b = b × a', 'Distributive (वितरण नियम): a × (b + c) = a × b + a × c', 'Additive Identity = 0, Multiplicative Identity = 1'] },
+        { topic: 'Ch 3: Playing with Numbers (संख्याओं के साथ खेलना)', items: ['Dividend = Divisor × Quotient + Remainder (भाज्य = भाजक × भागफल + शेषफल)', 'LCM × HCF = Product of 2 Numbers (ल.स. × म.स. = दोनों संख्याओं का गुणनफल)'] },
+        { topic: 'Ch 4–5: Basic Geometrical Ideas & Shapes (आधारभूत ज्यामितीय अवधारणाएँ)', items: ['Right Angle (समकोण) = 90°, Straight Angle (ऋजु कोण) = 180°, Complete Angle = 360°', 'Triangle Angle Sum = 180°, Quadrilateral Angle Sum = 360°'] },
+        { topic: 'Ch 7–8: Fractions & Decimals (भिन्न और दशमलव)', items: ['Fraction = Numerator / Denominator (अंश / हर)', 'Percentage (प्रतिशत) = (Part / Whole) × 100'] },
+        { topic: 'Ch 10: Mensuration (क्षेत्रमिति)', items: ['Square Perimeter (वर्ग का परिमाप) = 4 × side, Area = side²', 'Rectangle Perimeter (आयत का परिमाप) = 2(l + b), Area = l × b', 'Equilateral Triangle Perimeter = 3 × side'] },
+        { topic: 'Ch 11–12: Algebra & Ratio-Proportion (बीजगणित व अनुपात)', items: ['Proportion (समानुपात): a : b :: c : d ⇒ a × d = b × c', 'Unitary Method: Cost of n items = n × (Cost of 1 item)'] }
       ],
       '7': [
-        { topic: 'Exponents & Powers (घातांक और घात)', items: ['a^m × a^n = a^(m+n)', 'a^m ÷ a^n = a^(m-n)', '(a^m)^n = a^(mn)', 'a^0 = 1 (शून्य घात = 1)'] },
-        { topic: 'Lines, Angles & Triangles (रेखाएं और त्रिभुज)', items: ['Complementary Angles (पूरक कोण): A + B = 90°', 'Supplementary Angles (संपूरक कोण): A + B = 180°', 'Triangle Angle Sum (त्रिभुज के कोणों का योग) = 180°'] },
-        { topic: 'Comparing Quantities (लाभ-हानि व ब्याज)', items: ['Profit % (लाभ %) = (Profit / CP) × 100', 'Loss % (हानि %) = (Loss / CP) × 100', 'Simple Interest (साधारण ब्याज SI) = (P × R × T) / 100'] },
-        { topic: 'Perimeter & Area (परिमाप और क्षेत्रफल)', items: ['Triangle Area (त्रिभुज का क्षेत्रफल) = (1/2) × b × h', 'Parallelogram Area (समांतर चतुर्भुज) = b × h', 'Circle Circumference (वृत्त की परिधि) = 2πr', 'Circle Area (वृत्त का क्षेत्रफल) = πr²'] }
+        { topic: 'Ch 1: Integers (पूर्णांक)', items: ['(+a) × (-b) = -(a × b), (-a) × (-b) = +(a × b)', 'a ÷ 1 = a, a ÷ 0 is Undefined (अपरिभाषित)'] },
+        { topic: 'Ch 2 & 8: Fractions, Decimals & Rational Numbers (भिन्न व परिमेय संख्याएँ)', items: ['(a/b) × (c/d) = (a × c) / (b × d)', '(a/b) ÷ (c/d) = (a/b) × (d/c)'] },
+        { topic: 'Ch 3: Data Handling (आँकड़ों का प्रबंधन)', items: ['Mean (माध्य) = Sum of observations / Number of observations', 'Range (परिसर) = Highest value - Lowest value', 'Probability P(E) = Favourable Outcomes / Total Outcomes'] },
+        { topic: 'Ch 4: Simple Equations (सरल समीकरण)', items: ['ax + b = c ⇒ x = (c - b) / a', 'Transposing: + becomes −, × becomes ÷ across "="'] },
+        { topic: 'Ch 5–6: Lines, Angles & Triangles (रेखाएँ, कोण व त्रिभुज)', items: ['Complementary Angles (पूरक): A + B = 90° | Supplementary (संपूरक): A + B = 180°', 'Exterior Angle of Triangle = Sum of 2 opposite interior angles', 'Pythagoras Property (पाइथागोरस प्रमेय): H² = P² + B²'] },
+        { topic: 'Ch 7: Comparing Quantities (राशियों की तुलना)', items: ['Profit % (लाभ %) = (Profit / CP) × 100 | Loss % = (Loss / CP) × 100', 'Simple Interest (साधारण ब्याज SI) = (P × R × T) / 100, Amount A = P + SI'] },
+        { topic: 'Ch 9: Perimeter & Area (परिमाप और क्षेत्रफल)', items: ['Parallelogram Area (समांतर चतुर्भुज) = b × h', 'Triangle Area (त्रिभुज का क्षेत्रफल) = (1/2) × b × h', 'Circle Circumference (परिधि) = 2πr, Area = πr² (π ≈ 22/7 or 3.14)'] },
+        { topic: 'Ch 11: Exponents & Powers (घातांक और घात)', items: ['a^m × a^n = a^(m+n) | a^m ÷ a^n = a^(m-n)', '(a^m)^n = a^(mn) | a^0 = 1 | a^(-n) = 1 / a^n'] }
       ],
       '8': [
-        { topic: 'Algebraic Identities (बीजीय सर्वसमिकाएं)', items: ['(a + b)² = a² + 2ab + b²', '(a - b)² = a² - 2ab + b²', 'a² - b² = (a + b)(a - b)', '(x + a)(x + b) = x² + (a + b)x + ab'] },
-        { topic: 'Compound Interest & Discount (चक्रवृद्धि ब्याज)', items: ['Amount (मिश्रधन A) = P × (1 + R/100)^n', 'Compound Interest (चक्रवृद्धि ब्याज CI) = A - P', 'Discount (बट्टा) = Marked Price - Selling Price'] },
-        { topic: '3D Mensuration (ठोस आकृतियों का क्षेत्रफल व आयतन)', items: ['Cube (घन): TSA = 6a², Volume = a³', 'Cuboid (घनाभ): TSA = 2(lb + bh + hl), Volume = l × b × h', 'Cylinder (बेलन): CSA = 2πrh, TSA = 2πr(r + h), Volume = πr²h'] },
-        { topic: 'Direct & Inverse Proportion (समानुपात)', items: ['Direct (सीधा समानुपात): x₁/y₁ = x₂/y₂', 'Inverse (प्रतिलोम समानुपात): x₁ × y₁ = x₂ × y₂'] }
+        { topic: 'Ch 1: Rational Numbers (परिमेय संख्याएँ)', items: ['Additive Inverse (योज्य प्रतिलोम) of a/b is -a/b', 'Multiplicative Inverse (गुणात्मक प्रतिलोम) of a/b is b/a'] },
+        { topic: 'Ch 2: Linear Equations in One Variable (एक चर वाले रैखिक समीकरण)', items: ['ax + b = cx + d ⇒ x = (d - b) / (a - c)'] },
+        { topic: 'Ch 3: Understanding Quadrilaterals (चतुर्भुजों को समझना)', items: ['Sum of interior angles of n-gon = (n - 2) × 180°', 'Sum of all exterior angles of any polygon = 360°', 'Each exterior angle of regular n-gon = 360° / n'] },
+        { topic: 'Ch 5–6: Squares, Cubes & Roots (वर्ग, वर्गमूल, घन व घनमूल)', items: ['Pythagorean Triplet: (2m, m² - 1, m² + 1) for m > 1', '√(a × b) = √a × √b | √(a/b) = √a / √b'] },
+        { topic: 'Ch 7: Comparing Quantities (राशियों की तुलना)', items: ['Discount (बट्टा) = Marked Price - Selling Price', 'Compound Interest (चक्रवृद्धि ब्याज): A = P(1 + R/100)^n, CI = A - P', 'Half-yearly compounding: Rate = R/2, Time = 2n'] },
+        { topic: 'Ch 8 & 12: Algebraic Expressions & Factorisation (बीजीय व्यंजक व गुणनखंड)', items: ['(a + b)² = a² + 2ab + b² | (a - b)² = a² - 2ab + b²', 'a² - b² = (a + b)(a - b)', '(x + a)(x + b) = x² + (a + b)x + ab'] },
+        { topic: 'Ch 9: Mensuration (क्षेत्रमिति)', items: ['Trapezium Area (समलंब चतुर्भुज) = (1/2) × (a + b) × h', 'Rhombus Area (समचतुर्भुज) = (1/2) × d₁ × d₂', 'Cube (घन): TSA = 6a², Vol = a³ | Cuboid (घनाभ): TSA = 2(lb+bh+hl), Vol = lbh', 'Cylinder (बेलन): CSA = 2πrh, TSA = 2πr(r + h), Vol = πr²h'] },
+        { topic: 'Ch 10–11: Exponents & Direct/Inverse Proportion (घातांक व समानुपात)', items: ['Direct Proportion (सीधा): x₁/y₁ = x₂/y₂ | Inverse (प्रतिलोम): x₁y₁ = x₂y₂'] }
       ],
       '9': [
-        { topic: 'Polynomials (बहुपद सर्वसमिकाएं)', items: ['(a + b + c)² = a² + b² + c² + 2(ab + bc + ca)', '(a + b)³ = a³ + b³ + 3ab(a + b)', '(a - b)³ = a³ - b³ - 3ab(a - b)', 'a³ + b³ = (a + b)(a² - ab + b²)', 'a³ - b³ = (a - b)(a² + ab + b²)'] },
-        { topic: "Heron's Formula (हीरोन का सूत्र)", items: ['Semi-perimeter (अर्ध-परिमाप s) = (a + b + c) / 2', 'Triangle Area = √(s(s - a)(s - b)(s - c))'] },
-        { topic: 'Surface Areas & Volumes (शंकु, गोला, अर्धगोला)', items: ['Cone (शंकु): l = √(r² + h²), CSA = πrl, Volume = (1/3)πr²h', 'Sphere (गोला): Surface Area = 4πr², Volume = (4/3)πr³', 'Hemisphere (अर्धगोला): CSA = 2πr², TSA = 3πr², Volume = (2/3)πr³'] },
-        { topic: 'Statistics & Probability (सांख्यिकी व प्रायिकता)', items: ['Mean (माध्य x̄) = Σx / n', 'Probability P(E) = Favourable Outcomes / Total Outcomes'] }
+        { topic: 'Ch 1: Number Systems (संख्या पद्धति)', items: ['a^m × a^n = a^(m+n) | (a^m)^n = a^(mn) | a^(1/n) = ⁿ√a', 'Rationalising 1/(√a + √b): multiply by (√a - √b) / (√a - √b)'] },
+        { topic: 'Ch 2: Polynomials (बहुपद)', items: ['(a + b + c)² = a² + b² + c² + 2ab + 2bc + 2ca', '(a + b)³ = a³ + b³ + 3ab(a + b) | (a - b)³ = a³ - b³ - 3ab(a - b)', 'a³ + b³ = (a + b)(a² - ab + b²) | a³ - b³ = (a - b)(a² + ab + b²)', 'If a + b + c = 0, then a³ + b³ + c³ = 3abc'] },
+        { topic: 'Ch 3–4: Coordinate Geometry & Linear Equations (निर्देशांक व रैखिक समीकरण)', items: ['Quadrants: I (+,+), II (-,+), III (-,-), IV (+,-)', 'Equation of x-axis: y = 0 | Equation of y-axis: x = 0'] },
+        { topic: 'Ch 6–9: Lines, Triangles, Quadrilaterals & Circles (ज्यामिति व वृत्त)', items: ['Angle subtended by arc at centre = 2 × angle at remaining circle', 'Cyclic Quadrilateral: Sum of opposite angles = 180°'] },
+        { topic: "Ch 10: Heron's Formula (हीरोन का सूत्र)", items: ['Semi-perimeter (अर्ध-परिमाप s) = (a + b + c) / 2', 'Triangle Area = √(s(s - a)(s - b)(s - c))'] },
+        { topic: 'Ch 11: Surface Areas & Volumes (पृष्ठीय क्षेत्रफल व आयतन)', items: ['Cone (शंकु): Slant height l = √(r² + h²), CSA = πrl, TSA = πr(r + l), Vol = (1/3)πr²h', 'Sphere (गोला): SA = 4πr², Vol = (4/3)πr³', 'Hemisphere (अर्धगोला): CSA = 2πr², TSA = 3πr², Vol = (2/3)πr³'] },
+        { topic: 'Ch 12: Statistics (सांख्यिकी)', items: ['Class Mark (वर्ग चिह्न) = (Upper Limit + Lower Limit) / 2', 'Mean (माध्य) = Σ(fᵢxᵢ) / Σfᵢ'] }
       ],
       '10': [
-        { topic: 'Real Numbers & Quadratic (वास्तविक संख्याएं व द्विघात)', items: ['HCF(a,b) × LCM(a,b) = a × b', 'Zeroes of ax²+bx+c: α + β = -b/a, α·β = c/a', 'Discriminant (विविक्तकर D) = b² - 4ac', 'Quadratic Formula (श्रीधराचार्य सूत्र): x = (-b ± √(b² - 4ac)) / 2a'] },
-        { topic: 'Arithmetic Progression (समांतर श्रेणी - AP)', items: ['nth Term (nवां पद aₙ) = a + (n - 1)d', 'Sum of n terms (Sₙ) = (n/2) × [2a + (n - 1)d]', 'Sum with last term: Sₙ = (n/2) × (a + l)'] },
-        { topic: 'Coordinate Geometry (निर्देशांक ज्यामिति)', items: ['Distance (दूरी) = √((x₂ - x₁)² + (y₂ - y₁)²)', 'Midpoint (मध्यबिंदु) = ((x₁ + x₂)/2, (y₁ + y₂)/2)', 'Section Formula: ((m₁x₂ + m₂x₁)/(m₁ + m₂), (m₁y₂ + m₂y₁)/(m₁ + m₂))'] },
-        { topic: 'Trigonometry (त्रिकोणमिति)', items: ['sin²θ + cos²θ = 1', '1 + tan²θ = sec²θ', '1 + cot²θ = cosec²θ', 'sin(90° - θ) = cosθ, tan(90° - θ) = cotθ'] },
-        { topic: 'Circles & Statistics (वृत्त, त्रिज्यखंड व सांख्यिकी)', items: ['Sector Area (त्रिज्यखंड का क्षेत्रफल) = (θ / 360°) × πr²', 'Arc Length (चाप की लंबाई) = (θ / 360°) × 2πr', 'Median (माध्यिका) = l + ((n/2 - cf)/f) × h', 'Mode (बहुलक) = l + ((f₁ - f₀)/(2f₁ - f₀ - f₂)) × h'] }
+        { topic: 'Ch 1: Real Numbers (वास्तविक संख्याएँ)', items: ['Fundamental Theorem of Arithmetic: Composite = Product of primes', 'HCF(a, b) × LCM(a, b) = a × b'] },
+        { topic: 'Ch 2: Polynomials (बहुपद)', items: ['Quadratic p(x) = ax² + bx + c: Sum of zeroes α + β = -b/a, Product α·β = c/a', 'Cubic: α + β + γ = -b/a, αβ + βγ + γα = c/a, αβγ = -d/a'] },
+        { topic: 'Ch 3: Pair of Linear Equations (दो चर वाले रैखिक समीकरण युग्म)', items: ['a₁/a₂ ≠ b₁/b₂ ⇒ Unique solution (Intersecting lines)', 'a₁/a₂ = b₁/b₂ = c₁/c₂ ⇒ Infinite solutions (Coincident)', 'a₁/a₂ = b₁/b₂ ≠ c₁/c₂ ⇒ No solution (Parallel lines)'] },
+        { topic: 'Ch 4: Quadratic Equations (द्विघात समीकरण)', items: ['Standard form: ax² + bx + c = 0 (a ≠ 0)', 'Discriminant (विविक्तकर D) = b² - 4ac', 'Quadratic Formula: x = (-b ± √(b² - 4ac)) / 2a'] },
+        { topic: 'Ch 5: Arithmetic Progressions (समांतर श्रेणी - AP)', items: ['nth Term (nवां पद aₙ) = a + (n - 1)d', 'Sum Sₙ = (n/2)[2a + (n - 1)d] = (n/2)(a + l)', 'Common Difference d = a₂ - a₁'] },
+        { topic: 'Ch 6: Triangles (त्रिभुज)', items: ['Thales / BPT Theorem: Line parallel to one side divides other two sides in same ratio', 'Pythagoras Theorem: AC² = AB² + BC² (in right ΔABC)'] },
+        { topic: 'Ch 7: Coordinate Geometry (निर्देशांक ज्यामिति)', items: ['Distance Formula (दूरी सूत्र) = √((x₂ - x₁)² + (y₂ - y₁)²)', 'Midpoint (मध्यबिंदु) = ((x₁ + x₂)/2, (y₁ + y₂)/2)', 'Section Formula (विभाजन सूत्र): ((m₁x₂ + m₂x₁)/(m₁ + m₂), (m₁y₂ + m₂y₁)/(m₁ + m₂))'] },
+        { topic: 'Ch 8–9: Trigonometry & Applications (त्रिकोणमिति व ऊँचाई-दूरी)', items: ['sinθ = P/H, cosθ = B/H, tanθ = P/B = sinθ/cosθ', 'sin²θ + cos²θ = 1 | 1 + tan²θ = sec²θ | 1 + cot²θ = cosec²θ', 'sin(90° - θ) = cosθ, tan(90° - θ) = cotθ'] },
+        { topic: 'Ch 10–11: Circles & Areas Related to Circles (वृत्त व त्रिज्यखंड)', items: ['Tangent ⊥ Radius at point of contact; 2 tangents from external point are equal', 'Sector Area (त्रिज्यखंड) = (θ / 360°) × πr² | Arc Length = (θ / 360°) × 2πr', 'Segment Area = Sector Area - Triangle Area'] },
+        { topic: 'Ch 12: Surface Areas & Volumes (पृष्ठीय क्षेत्रफल व आयतन)', items: ['Combined solids: Total SA = sum of visible CSA/SA; Total Vol = sum of individual volumes', 'Cylinder Vol = πr²h, Cone Vol = (1/3)πr²h, Sphere Vol = (4/3)πr³'] },
+        { topic: 'Ch 13: Statistics (सांख्यिकी)', items: ['Mean (माध्य x̄) = a + (Σfᵢdᵢ / Σfᵢ)', 'Median (माध्यिका) = l + ((n/2 - cf) / f) × h', 'Mode (बहुलक) = l + ((f₁ - f₀) / (2f₁ - f₀ - f₂)) × h', 'Empirical Relation: 3 Median = Mode + 2 Mean'] },
+        { topic: 'Ch 14: Probability (प्रायिकता)', items: ['P(E) = Number of favourable outcomes / Total possible outcomes', 'P(E) + P(not E) = 1 | 0 ≤ P(E) ≤ 1'] }
       ]
     };
 
     let activeFormulaClass = '6';
+    function populateChapterSelect() {
+      const sel = document.getElementById('formulaChapterSelect');
+      if (!sel) return;
+      const chapters = class6to10Formulas[activeFormulaClass] || [];
+      sel.innerHTML = '<option value="all">All NCERT Chapters (सभी अध्याय)</option>' +
+        chapters.map((ch, idx) => `<option value="${idx}">${escapeHtml(ch.topic)}</option>`).join('');
+    }
+
     function renderFormulaLibrary() {
       const container = document.getElementById('formulaLibraryBody');
       if (!container) return;
       const q = (document.getElementById('formulaSearchInput')?.value || '').trim().toLowerCase();
+      const chIdx = document.getElementById('formulaChapterSelect')?.value || 'all';
       let sections = [];
       if (q) {
         Object.keys(class6to10Formulas).forEach((cls) => {
@@ -3347,11 +3378,14 @@
             if (matchedItems.length > 0) sections.push({ cls, topic: `Class ${cls} • ${sec.topic}`, items: matchedItems });
           });
         });
+      } else if (chIdx !== 'all' && class6to10Formulas[activeFormulaClass]?.[Number(chIdx)]) {
+        const sec = class6to10Formulas[activeFormulaClass][Number(chIdx)];
+        sections = [{ cls: activeFormulaClass, topic: sec.topic, items: sec.items }];
       } else {
         sections = (class6to10Formulas[activeFormulaClass] || []).map((sec) => ({ cls: activeFormulaClass, topic: sec.topic, items: sec.items }));
       }
       if (sections.length === 0) {
-        container.innerHTML = '<div class="text-xs text-[var(--text-muted)] text-center py-4">No matching formula found.</div>';
+        container.innerHTML = '<div class="text-xs text-[var(--text-muted)] text-center py-4">No matching NCERT formula found.</div>';
         return;
       }
       container.innerHTML = sections.map((sec) => `
@@ -3377,9 +3411,13 @@
           b.classList.toggle('dark:bg-slate-800', !active);
           b.classList.toggle('text-[var(--text-main)]', !active);
         });
+        populateChapterSelect();
         renderFormulaLibrary();
       });
     });
+    const fChap = document.getElementById('formulaChapterSelect');
+    if (fChap) fChap.addEventListener('change', renderFormulaLibrary);
     const fSearch = document.getElementById('formulaSearchInput');
     if (fSearch) fSearch.addEventListener('input', renderFormulaLibrary);
+    populateChapterSelect();
     renderFormulaLibrary();

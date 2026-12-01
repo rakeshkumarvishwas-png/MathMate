@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start">
   <!-- App Shell (Phone-friendly centered container) -->
@@ -644,7 +644,12 @@
             <button type="button" data-fclass="9" class="fclass-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[var(--text-main)]">Class 9</button>
             <button type="button" data-fclass="10" class="fclass-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[var(--text-main)]">Class 10</button>
           </div>
-          <input id="formulaSearchInput" type="search" placeholder="Search topic or formula (e.g. Cone, AP, Heron, ब्याज)..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="formulaChapterSelect" aria-label="Select NCERT Chapter" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">All NCERT Chapters (सभी अध्याय)</option>
+            </select>
+            <input id="formulaSearchInput" type="search" placeholder="Search NCERT chapter or formula..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
           <div id="formulaLibraryBody" class="space-y-2.5"></div>
         </div>
 
@@ -1055,6 +1060,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
