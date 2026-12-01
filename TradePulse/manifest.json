@@ -1,0 +1,9 @@
+{
+  "name": "TradePulse Pro — Multi-Chart & Pine Strategy",
+  "short_name": "TradePulse",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#131722",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
