@@ -471,7 +471,20 @@
             }
           }
         });
-        const rawText = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+        function cleanMixedOcrText(txt) {
+        return String(txt || '')
+          .replace(/[“”„]/g, '"')
+          .replace(/[‘’]/g, "'")
+          .replace(/\(\s*\|\s*\)/g, '(r)')
+          .replace(/\(\s*1\s*\)/g, '(i)')
+          .replace(/\s+\|\s+/g, ' ')
+          .replace(/[—–]/g, '-')
+          .replace(/([a-zA-Z])\s*2\s*([+\-=])/g, '$1^2 $2')
+          .replace(/\bSin\b/g, 'sin').replace(/\bCos\b/g, 'cos').replace(/\bTan\b/g, 'tan')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+      }
+      const rawText = cleanMixedOcrText((res && res.data && res.data.text) ? res.data.text.trim() : '');
         const candidates = extractMathCandidates(rawText);
         if (candidates.length > 0) {
           scanQuestionInput.value = candidates[0];
@@ -3591,6 +3604,65 @@
           'P(E) + P(not E) = 1 | 0 ≤ P(E) ≤ 1',
           'Sure Event P = 1 | Impossible Event P = 0',
           '1 Coin: 2 outcomes | 2 Coins: 4 | 1 Die: 6 | 2 Dice: 36 | Playing Cards: 52'
+        ]}
+      ],
+      '11': [
+        { topic: 'Ch 1–2: Sets, Relations & Functions (समुच्चय, संबंध व फलन)', items: [
+          'n(A ∪ B) = n(A) + n(B) - n(A ∩ B)',
+          'n(A ∪ B ∪ C) = n(A) + n(B) + n(C) - n(A∩B) - n(B∩C) - n(C∩A) + n(A∩B∩C)',
+          "De Morgan's Laws: (A ∪ B)' = A' ∩ B' | (A ∩ B)' = A' ∪ B'"
+        ]},
+        { topic: 'Ch 3: Trigonometric Functions (त्रिकोणमितीय फलन)', items: [
+          '180° = π radians | Radian = (π/180) × Degree',
+          'sin(A ± B) = sinA cosB ± cosA sinB | cos(A ± B) = cosA cosB ∓ sinA sinB',
+          'sin2A = 2sinA cosA | cos2A = cos²A - sin²A = 1 - 2sin²A = 2cos²A - 1',
+          'tan(A + B) = (tanA + tanB) / (1 - tanA tanB)'
+        ]},
+        { topic: 'Ch 4–6: Complex Numbers & Permutations (सम्मिश्र संख्याएँ व क्रमचय-संचय)', items: [
+          'i = √(-1), i² = -1, i³ = -i, i⁴ = 1 | Modulus |a + ib| = √(a² + b²)',
+          'nPr = n! / (n - r)! | nCr = n! / (r!(n - r)!) | nCr = nC(n-r)'
+        ]},
+        { topic: 'Ch 7–10: Binomial, Sequences & Conics (द्विपद, श्रेणी व शांकव)', items: [
+          '(a + b)^n = Σ nCr a^(n-r) b^r',
+          'GP nth Term: aₙ = a · r^(n-1) | Sum Sₙ = a(r^n - 1)/(r - 1) (r ≠ 1)',
+          'Circle: (x - h)² + (y - k)² = r² | Parabola: y² = 4ax | Ellipse: x²/a² + y²/b² = 1'
+        ]},
+        { topic: 'Ch 12–13: Limits, Derivatives & Statistics (सीमा, अवकलज व सांख्यिकी)', items: [
+          'lim(x→0) (sin x)/x = 1 | lim(x→0) (e^x - 1)/x = 1',
+          'd/dx(x^n) = n·x^(n-1) | d/dx(sin x) = cos x | d/dx(cos x) = -sin x',
+          `Product Rule: (uv)' = u'v + uv' | Quotient Rule: (u/v)' = (u'v - uv') / v²`
+        ]}
+      ],
+      '12': [
+        { topic: 'Ch 1–2: Relations & Inverse Trigonometry (संबंध व प्रतिलोम त्रिकोणमिति)', items: [
+          'sin⁻¹(-x) = -sin⁻¹x | cos⁻¹(-x) = π - cos⁻¹x | tan⁻¹(-x) = -tan⁻¹x',
+          'sin⁻¹x + cos⁻¹x = π/2 | tan⁻¹x + cot⁻¹x = π/2',
+          'tan⁻¹x + tan⁻¹y = tan⁻¹((x + y)/(1 - xy)) for xy < 1'
+        ]},
+        { topic: 'Ch 3–4: Matrices & Determinants (आव्यूह व सारणिक)', items: [
+          '(AB)ᵀ = Bᵀ Aᵀ | (AB)⁻¹ = B⁻¹ A⁻¹',
+          'A⁻¹ = adj(A) / |A| (when |A| ≠ 0) | A · adj(A) = |A| I',
+          'Area of Triangle = (1/2) |det([x₁,y₁,1; x₂,y₂,1; x₃,y₃,1])|'
+        ]},
+        { topic: 'Ch 5–6: Continuity, Differentiation & Applications (अवकलन)', items: [
+          'd/dx(e^x) = e^x | d/dx(ln x) = 1/x | d/dx(a^x) = a^x ln(a)',
+          'd/dx(tan x) = sec²x | d/dx(sin⁻¹x) = 1 / √(1 - x²)',
+          'Chain Rule: dy/dx = (dy/du) · (du/dx)'
+        ]},
+        { topic: 'Ch 7–8: Integrals & Applications (समाकलन)', items: [
+          '∫ x^n dx = x^(n+1)/(n+1) + C (n ≠ -1) | ∫ (1/x) dx = ln|x| + C',
+          '∫ e^x dx = e^x + C | ∫ sin x dx = -cos x + C | ∫ cos x dx = sin x + C',
+          `Integration by Parts: ∫ u·v dx = u∫v dx - ∫(u' · ∫v dx) dx`
+        ]},
+        { topic: 'Ch 10–11: Vectors & 3D Geometry (सदिश व त्रिविमीय ज्यामिति)', items: [
+          'Dot Product: A · B = |A||B| cosθ = a₁b₁ + a₂b₂ + a₃b₃',
+          'Cross Product: |A × B| = |A||B| sinθ | Area of Parallelogram = |A × B|',
+          'Direction Cosines: l² + m² + n² = 1 | Line: (x-x₁)/a = (y-y₁)/b = (z-z₁)/c'
+        ]},
+        { topic: 'Ch 13: Probability & Bayes Theorem (प्रायिकता व बेज़ प्रमेय)', items: [
+          'Conditional Probability: P(A|B) = P(A ∩ B) / P(B)',
+          'Independent Events: P(A ∩ B) = P(A) · P(B)',
+          "Bayes' Theorem: P(Eᵢ|A) = P(Eᵢ)P(A|Eᵢ) / Σ P(Eₖ)P(A|Eₖ)"
         ]}
       ]
     };    let activeFormulaClass = '6';

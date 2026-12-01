@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start">
   <!-- App Shell (Phone-friendly centered container) -->
@@ -84,10 +84,23 @@
         <!-- Upload / Camera Action Card -->
         <div id="scanDropZone" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-violet-600 to-fuchsia-600 text-white p-4 sm:p-5 shadow-xl space-y-3.5">
           <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white mb-1">Smart Maths Studio</span>
-              <h2 id="scanTitle" class="text-base font-bold leading-snug">Camera, Screenshot &amp; PDF Solver</h2>
-              <p id="scanSub" class="text-[11px] text-indigo-100 mt-0.5">Photo click karein ya screenshot / PDF upload karein</p>
+            <div class="flex items-center gap-3">
+              <div class="hidden sm:flex w-16 h-16 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-sm items-center justify-center shrink-0 shadow-inner">
+                <svg viewBox="0 0 64 64" class="w-12 h-12" aria-hidden="true">
+                  <path d="M8 50 L56 50 M14 56 L14 10" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M16 44 Q32 10 52 24" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="33" cy="24" r="3.5" fill="#34d399"/>
+                  <text x="38" y="44" font-size="13" font-weight="bold" fill="white" font-family="monospace">π √x</text>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                  <span class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white">Smart Maths Studio 2.0</span>
+                  <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/30">NCERT • RBSE • CBSE</span>
+                </div>
+                <h2 id="scanTitle" class="text-base font-bold leading-snug">Camera, Screenshot &amp; PDF Solver</h2>
+                <p id="scanSub" class="text-[11px] text-indigo-100 mt-0.5">Photo click karein ya screenshot / PDF upload karein</p>
+              </div>
             </div>
             <button id="scanDemoBtn" type="button" class="shrink-0 text-[11px] px-3 py-1.5 rounded-xl bg-white text-indigo-700 font-bold shadow-sm hover:bg-indigo-50">
               ✨ Try Sample
@@ -118,7 +131,7 @@
           <!-- Quick Studio Shortcuts -->
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
             <button id="heroOpenFormulasBtn" type="button" class="shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold border border-white/20 backdrop-blur-sm">
-              📖 Class 6–10 Formulas
+              📖 Class 6–12 Formulas
             </button>
             <button id="heroOpenQuizBtn" type="button" class="shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold border border-white/20 backdrop-blur-sm">
               🎯 Practice Quiz
@@ -646,7 +659,7 @@
         <div data-tool-cat="stats" class="tool-card rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <h2 class="text-sm font-bold">📖 Class 6–10 Formula Library (EN + हिन्दी)</h2>
+              <h2 class="text-sm font-bold">📖 Class 6–12 NCERT / RBSE Formula Library (EN + हिन्दी)</h2>
               <p class="text-[11px] text-[var(--text-muted)]">Class aur topic wise saare formulas bilingual me</p>
             </div>
           </div>
@@ -656,6 +669,8 @@
             <button type="button" data-fclass="8" class="fclass-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[var(--text-main)]">Class 8</button>
             <button type="button" data-fclass="9" class="fclass-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[var(--text-main)]">Class 9</button>
             <button type="button" data-fclass="10" class="fclass-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[var(--text-main)]">Class 10</button>
+            <button type="button" data-fclass="11" class="fclass-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[var(--text-main)]">Class 11</button>
+            <button type="button" data-fclass="12" class="fclass-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[var(--text-main)]">Class 12</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select id="formulaChapterSelect" aria-label="Select NCERT Chapter" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -1073,6 +1088,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
