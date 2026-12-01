@@ -2,7 +2,7 @@
 // App files: network-first (always the latest version online, cache when offline).
 // CDN libraries (Tailwind, Tesseract, PDF.js, fonts): cache-first, so they work offline after first load.
 // Bump CACHE when releasing a new version.
-const CACHE = 'mathmate-v16-5-cache-1';
+const CACHE = 'mathmate-v17-cache-1';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -3298,3 +3298,88 @@
     renderGeoFields();
     updatePct();
     updateFrac();
+
+
+    // ==================== CLASS 6-10 TOPIC-WISE BILINGUAL FORMULAS ====================
+    const class6to10Formulas = {
+      '6': [
+        { topic: 'Number System (संख्या पद्धति)', items: ['LCM × HCF = Product of 2 Numbers (दो संख्याओं का गुणनफल)', 'Dividend = Divisor × Quotient + Remainder (भाज्य = भाजक × भागफल + शेषफल)'] },
+        { topic: 'Mensuration (क्षेत्रमिति)', items: ['Square Perimeter (वर्ग का परिमाप) = 4 × side', 'Square Area (वर्ग का क्षेत्रफल) = side²', 'Rectangle Perimeter (आयत का परिमाप) = 2 × (l + b)', 'Rectangle Area (आयत का क्षेत्रफल) = l × b'] },
+        { topic: 'Ratio & Percentage (अनुपात और प्रतिशत)', items: ['Proportion (समानुपात): a : b :: c : d ⇒ a × d = b × c', 'Percentage (प्रतिशत) = (Part / Whole) × 100'] }
+      ],
+      '7': [
+        { topic: 'Exponents & Powers (घातांक और घात)', items: ['a^m × a^n = a^(m+n)', 'a^m ÷ a^n = a^(m-n)', '(a^m)^n = a^(mn)', 'a^0 = 1 (शून्य घात = 1)'] },
+        { topic: 'Lines, Angles & Triangles (रेखाएं और त्रिभुज)', items: ['Complementary Angles (पूरक कोण): A + B = 90°', 'Supplementary Angles (संपूरक कोण): A + B = 180°', 'Triangle Angle Sum (त्रिभुज के कोणों का योग) = 180°'] },
+        { topic: 'Comparing Quantities (लाभ-हानि व ब्याज)', items: ['Profit % (लाभ %) = (Profit / CP) × 100', 'Loss % (हानि %) = (Loss / CP) × 100', 'Simple Interest (साधारण ब्याज SI) = (P × R × T) / 100'] },
+        { topic: 'Perimeter & Area (परिमाप और क्षेत्रफल)', items: ['Triangle Area (त्रिभुज का क्षेत्रफल) = (1/2) × b × h', 'Parallelogram Area (समांतर चतुर्भुज) = b × h', 'Circle Circumference (वृत्त की परिधि) = 2πr', 'Circle Area (वृत्त का क्षेत्रफल) = πr²'] }
+      ],
+      '8': [
+        { topic: 'Algebraic Identities (बीजीय सर्वसमिकाएं)', items: ['(a + b)² = a² + 2ab + b²', '(a - b)² = a² - 2ab + b²', 'a² - b² = (a + b)(a - b)', '(x + a)(x + b) = x² + (a + b)x + ab'] },
+        { topic: 'Compound Interest & Discount (चक्रवृद्धि ब्याज)', items: ['Amount (मिश्रधन A) = P × (1 + R/100)^n', 'Compound Interest (चक्रवृद्धि ब्याज CI) = A - P', 'Discount (बट्टा) = Marked Price - Selling Price'] },
+        { topic: '3D Mensuration (ठोस आकृतियों का क्षेत्रफल व आयतन)', items: ['Cube (घन): TSA = 6a², Volume = a³', 'Cuboid (घनाभ): TSA = 2(lb + bh + hl), Volume = l × b × h', 'Cylinder (बेलन): CSA = 2πrh, TSA = 2πr(r + h), Volume = πr²h'] },
+        { topic: 'Direct & Inverse Proportion (समानुपात)', items: ['Direct (सीधा समानुपात): x₁/y₁ = x₂/y₂', 'Inverse (प्रतिलोम समानुपात): x₁ × y₁ = x₂ × y₂'] }
+      ],
+      '9': [
+        { topic: 'Polynomials (बहुपद सर्वसमिकाएं)', items: ['(a + b + c)² = a² + b² + c² + 2(ab + bc + ca)', '(a + b)³ = a³ + b³ + 3ab(a + b)', '(a - b)³ = a³ - b³ - 3ab(a - b)', 'a³ + b³ = (a + b)(a² - ab + b²)', 'a³ - b³ = (a - b)(a² + ab + b²)'] },
+        { topic: "Heron's Formula (हीरोन का सूत्र)", items: ['Semi-perimeter (अर्ध-परिमाप s) = (a + b + c) / 2', 'Triangle Area = √(s(s - a)(s - b)(s - c))'] },
+        { topic: 'Surface Areas & Volumes (शंकु, गोला, अर्धगोला)', items: ['Cone (शंकु): l = √(r² + h²), CSA = πrl, Volume = (1/3)πr²h', 'Sphere (गोला): Surface Area = 4πr², Volume = (4/3)πr³', 'Hemisphere (अर्धगोला): CSA = 2πr², TSA = 3πr², Volume = (2/3)πr³'] },
+        { topic: 'Statistics & Probability (सांख्यिकी व प्रायिकता)', items: ['Mean (माध्य x̄) = Σx / n', 'Probability P(E) = Favourable Outcomes / Total Outcomes'] }
+      ],
+      '10': [
+        { topic: 'Real Numbers & Quadratic (वास्तविक संख्याएं व द्विघात)', items: ['HCF(a,b) × LCM(a,b) = a × b', 'Zeroes of ax²+bx+c: α + β = -b/a, α·β = c/a', 'Discriminant (विविक्तकर D) = b² - 4ac', 'Quadratic Formula (श्रीधराचार्य सूत्र): x = (-b ± √(b² - 4ac)) / 2a'] },
+        { topic: 'Arithmetic Progression (समांतर श्रेणी - AP)', items: ['nth Term (nवां पद aₙ) = a + (n - 1)d', 'Sum of n terms (Sₙ) = (n/2) × [2a + (n - 1)d]', 'Sum with last term: Sₙ = (n/2) × (a + l)'] },
+        { topic: 'Coordinate Geometry (निर्देशांक ज्यामिति)', items: ['Distance (दूरी) = √((x₂ - x₁)² + (y₂ - y₁)²)', 'Midpoint (मध्यबिंदु) = ((x₁ + x₂)/2, (y₁ + y₂)/2)', 'Section Formula: ((m₁x₂ + m₂x₁)/(m₁ + m₂), (m₁y₂ + m₂y₁)/(m₁ + m₂))'] },
+        { topic: 'Trigonometry (त्रिकोणमिति)', items: ['sin²θ + cos²θ = 1', '1 + tan²θ = sec²θ', '1 + cot²θ = cosec²θ', 'sin(90° - θ) = cosθ, tan(90° - θ) = cotθ'] },
+        { topic: 'Circles & Statistics (वृत्त, त्रिज्यखंड व सांख्यिकी)', items: ['Sector Area (त्रिज्यखंड का क्षेत्रफल) = (θ / 360°) × πr²', 'Arc Length (चाप की लंबाई) = (θ / 360°) × 2πr', 'Median (माध्यिका) = l + ((n/2 - cf)/f) × h', 'Mode (बहुलक) = l + ((f₁ - f₀)/(2f₁ - f₀ - f₂)) × h'] }
+      ]
+    };
+
+    let activeFormulaClass = '6';
+    function renderFormulaLibrary() {
+      const container = document.getElementById('formulaLibraryBody');
+      if (!container) return;
+      const q = (document.getElementById('formulaSearchInput')?.value || '').trim().toLowerCase();
+      let sections = [];
+      if (q) {
+        Object.keys(class6to10Formulas).forEach((cls) => {
+          class6to10Formulas[cls].forEach((sec) => {
+            const matchedItems = sec.items.filter((it) => it.toLowerCase().includes(q) || sec.topic.toLowerCase().includes(q));
+            if (matchedItems.length > 0) sections.push({ cls, topic: `Class ${cls} • ${sec.topic}`, items: matchedItems });
+          });
+        });
+      } else {
+        sections = (class6to10Formulas[activeFormulaClass] || []).map((sec) => ({ cls: activeFormulaClass, topic: sec.topic, items: sec.items }));
+      }
+      if (sections.length === 0) {
+        container.innerHTML = '<div class="text-xs text-[var(--text-muted)] text-center py-4">No matching formula found.</div>';
+        return;
+      }
+      container.innerHTML = sections.map((sec) => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+          <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">${escapeHtml(sec.topic)}</div>
+          <ul class="space-y-1.5 text-xs font-mono-math text-[var(--text-main)]">
+            ${sec.items.map((it) => `<li class="leading-relaxed">• ${formatMathHtml(it)}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.fclass-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFormulaClass = btn.dataset.fclass;
+        const inp = document.getElementById('formulaSearchInput');
+        if (inp) inp.value = '';
+        document.querySelectorAll('.fclass-btn').forEach((b) => {
+          const active = b.dataset.fclass === activeFormulaClass;
+          b.classList.toggle('bg-indigo-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-slate-100', !active);
+          b.classList.toggle('dark:bg-slate-800', !active);
+          b.classList.toggle('text-[var(--text-main)]', !active);
+        });
+        renderFormulaLibrary();
+      });
+    });
+    const fSearch = document.getElementById('formulaSearchInput');
+    if (fSearch) fSearch.addEventListener('input', renderFormulaLibrary);
+    renderFormulaLibrary();
