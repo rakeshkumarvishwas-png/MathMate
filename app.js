@@ -398,25 +398,32 @@
       showToast(k ? 'AI Vision Key saved on this device' : 'AI Vision Key cleared');
     });
 
+    function devanagariToAsciiDigits(str) {
+      const dev = '०१२३४५६७८९';
+      return String(str || '').replace(/[०-९]/g, (ch) => String(dev.indexOf(ch)));
+    }
+
     function extractMathCandidates(text) {
-      const cleaned = (text || '')
+      let cleaned = devanagariToAsciiDigits(text || '')
         .replace(/[−–—]/g, '-')
         .replace(/[×✕]/g, '*')
         .replace(/[÷]/g, '/')
         .replace(/²/g, '^2')
         .replace(/³/g, '^3');
+      // Split inline numbered questions like "1. ... 11. ..." onto separate lines
+      cleaned = cleaned.replace(/[•◦●]\s*(\d{1,2}[.)])/g, '\n$1');
       const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      const ignoreRe = /\b(page\s*\d+|marks|time\s*:|date\s*:|roll\s*no|name\s*:|section|instructions|chapter|class\s*\d+|copyright|www\.|http)/i;
-      const mathRe = /(=|[+\-*/^]|sqrt|√|sin|cos|tan|sec|csc|cot|log|d\/dx|integrate|∫|\d+\s*%\s*of|\b(?:a|d|n|P|R|T)\s*=|x\^2|x\^3|\d+[CP]\d+)/i;
+      const ignoreRe = /\b(page\s*\d+|marks|time\s*:|date\s*:|roll\s*no|name\s*:|section|instructions|copyright|www\.|http|कुल\s*प्रश्न|विद्यार्थी|अभ्यास\s*ही\s*सफलता|मिश्रित\s*अभ्यास|निर्देश)\b/i;
+      const mathRe = /(=|[+\-*/^]|sqrt|√|sin|cos|tan|sec|csc|cot|log|d\/dx|integrate|∫|\d+\s*%|HCF|LCM|महत्तम|लघुत्तम|अनुपात|लाभ|हानि|बेलन|शंकु|गोला|आयत|वर्ग|वृत्त|त्रिभुज|गुणनखंड|विस्तार|मूल|औसत|माध्य)/i;
       const candidates = [];
       lines.forEach((line) => {
-        if (line.length < 3 || line.length > 120 || ignoreRe.test(line)) return;
+        if (line.length < 3 || line.length > 180 || ignoreRe.test(line)) return;
         if (/[0-9]/.test(line) && mathRe.test(line)) {
-          const cleanLine = line.replace(/^(?:Q\.?\s*\d+|\(\d+\)|\d+[.)])\s*/i, '').trim();
-          if (cleanLine.length >= 3) candidates.push(cleanLine);
+          const cleanLine = line.replace(/^(?:[•◦●]\s*)?(?:Q\.?\s*\d+|\(\d+\)|\d{1,2}[.)])\s*/i, '').trim();
+          if (cleanLine.length >= 3 && !ignoreRe.test(cleanLine)) candidates.push(cleanLine);
         }
       });
-      return [...new Set(candidates)].slice(0, 25);
+      return [...new Set(candidates)].slice(0, 30);
     }
 
     function renderCandidates(list) {
@@ -447,7 +454,7 @@
         const img = new Image();
         img.onload = () => {
           try {
-            const scale = img.width < 900 ? Math.min(2, 900 / img.width) : 1;
+            const scale = img.width < 1100 ? Math.min(2, 1100 / img.width) : 1;
             const c = document.createElement('canvas');
             c.width = Math.round(img.width * scale);
             c.height = Math.round(img.height * scale);
@@ -462,22 +469,63 @@
               lum[p] = l;
               sumL += l;
             }
-            const avgL = sumL / lum.length;
-            const thresh = avgL * 0.84;
+            const thresh = (sumL / lum.length) * 0.84;
             for (let i = 0, p = 0; i < d.length; i += 4, p++) {
               const v = lum[p] < thresh ? 0 : 255;
               d[i] = d[i + 1] = d[i + 2] = v;
               d[i + 3] = 255;
             }
             ctx.putImageData(imgData, 0, 0);
-            resolve(c.toDataURL('image/png'));
+            resolve({ dataUrl: c.toDataURL('image/png'), canvas: c, lum, width: c.width, height: c.height });
           } catch (e) {
-            resolve(dataUrl);
+            resolve({ dataUrl, canvas: null });
           }
         };
-        img.onerror = () => resolve(dataUrl);
+        img.onerror = () => resolve({ dataUrl, canvas: null });
         img.src = dataUrl;
       });
+    }
+
+    function splitTwoColumnsIfNeeded(prep) {
+      if (!prep || !prep.canvas || !prep.lum || prep.width < 700 || prep.height < 400) {
+        return [prep.dataUrl];
+      }
+      const { width: w, height: h, lum, canvas } = prep;
+      // Check middle 44%..56% vertical band for a clean whitespace gutter
+      const xStart = Math.floor(w * 0.44), xEnd = Math.floor(w * 0.56);
+      const yStart = Math.floor(h * 0.22), yEnd = Math.floor(h * 0.85);
+      let bestX = -1, minDark = Infinity;
+      for (let x = xStart; x <= xEnd; x++) {
+        let dark = 0;
+        for (let y = yStart; y < yEnd; y += 2) {
+          if (lum[y * w + x] < 160) dark++;
+        }
+        if (dark < minDark) { minDark = dark; bestX = x; }
+      }
+      const maxDarkAllowed = ((yEnd - yStart) / 2) * 0.015;
+      if (bestX > 0 && minDark <= maxDarkAllowed) {
+        const makeSlice = (sx, sw) => {
+          const sc = document.createElement('canvas');
+          sc.width = sw; sc.height = h;
+          sc.getContext('2d').drawImage(canvas, sx, 0, sw, h, 0, 0, sw, h);
+          return sc.toDataURL('image/png');
+        };
+        return [makeSlice(0, bestX), makeSlice(bestX, w - bestX)];
+      }
+      return [prep.dataUrl];
+    }
+
+    function cleanMixedOcrText(txt) {
+      return devanagariToAsciiDigits(txt || '')
+        .replace(/[“”„]/g, '"')
+        .replace(/[‘’]/g, "'")
+        .replace(/\(\s*\|\s*\)/g, '(r)')
+        .replace(/\s+\|\s+/g, ' ')
+        .replace(/[—–]/g, '-')
+        .replace(/([a-zA-Z])\s*2\s*([+\-=])/g, '$1^2 $2')
+        .replace(/\bSin\b/g, 'sin').replace(/\bCos\b/g, 'cos').replace(/\bTan\b/g, 'tan')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
     }
 
     async function runOcrOnSource(source) {
@@ -491,39 +539,31 @@
       ocrPctText.textContent = '0%';
       ocrProgressBar.style.width = '5%';
       try {
-        const enhancedSource = (typeof source === 'string' && source.startsWith('data:image'))
-          ? await preprocessImageForOcr(source)
-          : source;
-        const res = await Tesseract.recognize(enhancedSource, ocrLang, {
-          logger: (m) => {
-            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-              const pct = Math.round(m.progress * 100);
-              ocrPctText.textContent = pct + '%';
-              ocrProgressBar.style.width = pct + '%';
+        let slices = [source];
+        if (typeof source === 'string' && source.startsWith('data:image')) {
+          const prep = await preprocessImageForOcr(source);
+          slices = splitTwoColumnsIfNeeded(prep);
+        }
+        let combinedText = '';
+        for (let idx = 0; idx < slices.length; idx++) {
+          const res = await Tesseract.recognize(slices[idx], ocrLang, {
+            logger: (m) => {
+              if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                const overall = Math.round(((idx + m.progress) / slices.length) * 100);
+                ocrPctText.textContent = overall + '%';
+                ocrProgressBar.style.width = overall + '%';
+              }
             }
-          }
-        });
-        function cleanMixedOcrText(txt) {
-        return String(txt || '')
-          .replace(/[“”„]/g, '"')
-          .replace(/[‘’]/g, "'")
-          .replace(/\(\s*\|\s*\)/g, '(r)')
-          .replace(/\(\s*1\s*\)/g, '(i)')
-          .replace(/\s+\|\s+/g, ' ')
-          .replace(/[—–]/g, '-')
-          .replace(/([a-zA-Z])\s*2\s*([+\-=])/g, '$1^2 $2')
-          .replace(/\bSin\b/g, 'sin').replace(/\bCos\b/g, 'cos').replace(/\bTan\b/g, 'tan')
-          .replace(/\s{2,}/g, ' ')
-          .trim();
-      }
-      const rawText = cleanMixedOcrText((res && res.data && res.data.text) ? res.data.text.trim() : '');
+          });
+          combinedText += '\n' + ((res && res.data && res.data.text) ? res.data.text : '');
+        }
+        const rawText = cleanMixedOcrText(combinedText);
         const candidates = extractMathCandidates(rawText);
         if (candidates.length > 0) {
           scanQuestionInput.value = candidates[0];
           renderCandidates(candidates);
           solveScannedQuestion(true);
         } else if (rawText) {
-          // Keep full multi-line Hindi/English word problem text cleanly!
           scanQuestionInput.value = rawText.replace(/\n+/g, ' ').replace(/\s{2,}/g, ' ').trim();
           renderCandidates([]);
           solveScannedQuestion(false);
@@ -647,15 +687,21 @@
 
         // If scanned/image-only PDF page, run OCR on rendered page
         if (found.length === 0 && typeof Tesseract !== 'undefined') {
-          const vp = page.getViewport({ scale: 1.4 });
+          const vp = page.getViewport({ scale: 1.6 });
           const tmpCanvas = document.createElement('canvas');
           tmpCanvas.width = vp.width;
           tmpCanvas.height = vp.height;
           await page.render({ canvasContext: tmpCanvas.getContext('2d'), viewport: vp }).promise;
           try {
             const pdfOcrLang = state.lang === 'en' ? 'eng' : state.lang === 'hi' ? 'hin' : 'hin+eng';
-            const ocrRes = await Tesseract.recognize(tmpCanvas.toDataURL('image/png'), pdfOcrLang);
-            found = extractMathCandidates((ocrRes && ocrRes.data && ocrRes.data.text) || '');
+            const prep = await preprocessImageForOcr(tmpCanvas.toDataURL('image/png'));
+            const slices = splitTwoColumnsIfNeeded(prep);
+            let txt = '';
+            for (const sl of slices) {
+              const ocrRes = await Tesseract.recognize(sl, pdfOcrLang);
+              txt += '\n' + ((ocrRes && ocrRes.data && ocrRes.data.text) || '');
+            }
+            found = extractMathCandidates(cleanMixedOcrText(txt));
           } catch (e) {}
         }
         allQuestions = allQuestions.concat(found);
@@ -880,7 +926,8 @@
         return;
       }
 
-      const norm = normalizeSpokenMath(raw)
+      const asciiRaw = devanagariToAsciiDigits(raw);
+      const norm = normalizeSpokenMath(asciiRaw)
         .replace(/[−–—]/g, '-')
         .replace(/[×✕]/g, '*')
         .replace(/[÷]/g, '/')
@@ -1010,6 +1057,253 @@
         }
       }
 
+      // 0C. Offline Hindi & English Worksheet Word-Problem Solvers (HCF/LCM, Ratio+Sum, Reverse %, Profit->SP, Substitution, Triangle Angle, Mensuration, Expansion)
+      const wNorm = norm.replace(/(\d),(?=\d{2,3}(?:,|\b))/g, '$1');
+
+      // W1: HCF / GCD ("36 और 48 का महत्तम समापवर्तक (HCF)") & LCM ("12, 18 और 30 का लघुत्तम समापवर्त्य (LCM)")
+      if (/\b(hcf|gcd|lcm)\b|महत्तम\s*समापवर्तक|लघुत्तम\s*समापवर्त्य/i.test(wNorm)) {
+        const nums = (wNorm.match(/\d+/g) || []).map((n) => parseInt(n, 10)).filter((n) => n > 0);
+        if (nums.length >= 2) {
+          const isLcm = /\blcm\b|लघुत्तम/i.test(wNorm);
+          const lcm2 = (a, b) => (a * b) / gcd(a, b);
+          const res = isLcm ? nums.reduce((a, b) => lcm2(a, b)) : nums.reduce((a, b) => gcd(a, b));
+          const title = isLcm ? t('LCM', 'लघुत्तम समापवर्त्य (LCM)') : t('HCF', 'महत्तम समापवर्तक (HCF)');
+          const steps = [
+            t(`Given numbers: ${nums.join(', ')}`, `दी गई संख्याएँ: ${nums.join(', ')}`),
+            t(`Calculate ${title} of (${nums.join(', ')}) = ${res}`, `(${nums.join(', ')}) का ${title} = ${res}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`${title}: ${res}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `${title} = ${res}`);
+          return;
+        }
+      }
+
+      // W2: Hindi Percentage ("640 का 15% कितना होगा?") & Reverse Percentage ("किसी संख्या में 20% की वृद्धि करने पर 360 प्राप्त होता है")
+      const hiPctM = wNorm.match(/(\d+(?:\.\d+)?)\s*का\s*(\d+(?:\.\d+)?)\s*%/i);
+      if (hiPctM) {
+        const total = parseFloat(hiPctM[1]), p = parseFloat(hiPctM[2]);
+        const res = (p / 100) * total;
+        const steps = [
+          t(`Given: ${p}% of ${total}`, `दिया है: ${total} का ${p}%`),
+          t(`= (${p} / 100) × ${total} = ${formatNum(res)}`, `= (${p} / 100) × ${total} = ${formatNum(res)}`)
+        ];
+        ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${formatNum(res)}`);
+        stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+        if (record) addHistory(raw, formatNum(res));
+        return;
+      }
+
+      const revPctM = wNorm.match(/(\d+(?:\.\d+)?)\s*%.*?(?:वृद्धि|increase|बढ़ाने).*?(\d+(?:\.\d+)?)/i) || wNorm.match(/(\d+(?:\.\d+)?)\s*%.*?(?:कमी|decrease|घटाने).*?(\d+(?:\.\d+)?)/i);
+      if (revPctM && /संख्या|number/i.test(wNorm)) {
+        const p = parseFloat(revPctM[1]), finalVal = parseFloat(revPctM[2]);
+        const isDec = /कमी|decrease|घटाने/i.test(wNorm);
+        const factor = isDec ? (1 - p / 100) : (1 + p / 100);
+        if (factor > 0) {
+          const orig = finalVal / factor;
+          const steps = [
+            t(`Let original number = x`, `माना मूल संख्या = x`),
+            t(`${isDec ? 'After decrease' : 'After increase'} of ${p}%: x × ${formatNum(factor)} = ${formatNum(finalVal)}`, `${p}% ${isDec ? 'कमी' : 'वृद्धि'} के बाद: x × ${formatNum(factor)} = ${formatNum(finalVal)}`),
+            t(`x = ${formatNum(finalVal)} / ${formatNum(factor)} = ${formatNum(orig)}`, `x = ${formatNum(orig)}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`${t('Original Number', 'मूल संख्या')}: ${formatNum(orig)}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, formatNum(orig));
+          return;
+        }
+      }
+
+      // W3: Ratio + Sum ("दो संख्याओं का अनुपात 3 : 5 है और उनका योग 64 है")
+      const ratioSumM = wNorm.match(/(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?).*?(?:योग|sum).*?(\d+(?:\.\d+)?)/i);
+      if (ratioSumM) {
+        const r1 = parseFloat(ratioSumM[1]), r2 = parseFloat(ratioSumM[2]), tot = parseFloat(ratioSumM[3]);
+        const unit = tot / (r1 + r2);
+        const n1 = r1 * unit, n2 = r2 * unit;
+        const steps = [
+          t(`Ratio = ${r1} : ${r2}, Sum = ${tot}`, `अनुपात = ${r1} : ${r2}, योग = ${tot}`),
+          t(`Sum of parts = ${r1} + ${r2} = ${r1 + r2} ⇒ 1 part = ${tot}/${r1 + r2} = ${formatNum(unit)}`, `कुल भाग = ${r1 + r2} ⇒ 1 भाग = ${formatNum(unit)}`),
+          t(`Numbers = ${formatNum(n1)} and ${formatNum(n2)}`, `संख्याएँ = ${formatNum(n1)} और ${formatNum(n2)}`)
+        ];
+        ansBox.innerHTML = formatMathHtml(`${t('Numbers', 'संख्याएँ')}: ${formatNum(n1)}, ${formatNum(n2)}`);
+        stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+        if (record) addHistory(raw, `${formatNum(n1)}, ${formatNum(n2)}`);
+        return;
+      }
+
+      // W4: Hindi Profit/Loss CP -> SP ("क्रय मूल्य ₹800 ... 15% लाभ ... विक्रय मूल्य")
+      const hiPlM = wNorm.match(/(?:क्रय\s*मूल्य|cp).*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)\s*%\s*(लाभ|हानि|profit|loss)/i);
+      if (hiPlM) {
+        const cp = parseFloat(hiPlM[1]), pct = parseFloat(hiPlM[2]), isLoss = /हानि|loss/i.test(hiPlM[3]);
+        const delta = (cp * pct) / 100;
+        const sp = isLoss ? cp - delta : cp + delta;
+        const steps = [
+          t(`Cost Price (CP) = ₹${formatNum(cp)}, ${isLoss ? 'Loss' : 'Profit'} = ${pct}%`, `क्रय मूल्य (CP) = ₹${formatNum(cp)}, ${isLoss ? 'हानि' : 'लाभ'} = ${pct}%`),
+          t(`${isLoss ? 'Loss' : 'Profit'} amount = ${pct}% of ${formatNum(cp)} = ₹${formatNum(delta)}`, `राशि = ₹${formatNum(delta)}`),
+          t(`Selling Price (SP) = ₹${formatNum(sp)}`, `विक्रय मूल्य (SP) = ₹${formatNum(sp)}`)
+        ];
+        ansBox.innerHTML = formatMathHtml(`${t('Selling Price (SP)', 'विक्रय मूल्य (SP)')}: ₹${formatNum(sp)}`);
+        stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+        if (record) addHistory(raw, `SP = ₹${formatNum(sp)}`);
+        return;
+      }
+
+      // W5: 2-Variable Substitution ("2x + 3y = 19 तथा x = 5, तो y ज्ञात कीजिए")
+      const subM = wNorm.match(/([0-9a-zA-Z+\-*/^.\s]+=[0-9a-zA-Z+\-*/^.\s]+).*?\b([a-zA-Z])\s*=\s*([-+]?\d+(?:\.\d+)?)/i);
+      if (subM && /तथा|and|if|यदि/i.test(wNorm)) {
+        const eqStr = subM[1].trim(), knownVar = subM[2].toLowerCase(), knownVal = subM[3];
+        const substitutedEq = eqStr.replace(new RegExp(`(\\d)\\s*${knownVar}\\b`, 'gi'), `$1*${knownVal}`).replace(new RegExp(`\\b${knownVar}\\b`, 'gi'), knownVal);
+        // Evaluate arithmetic expressions inside substitutedEq before solving
+        const partsSub = substitutedEq.split('=');
+        if (partsSub.length === 2) {
+          const otherVar = detectVariable(substitutedEq);
+          const cleanSub = partsSub.map((side) => {
+            const mulEval = side.replace(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/g, (_, a, b) => String(Number(a) * Number(b)));
+            if (!new RegExp(`\\b${otherVar}\\b`, 'i').test(mulEval)) {
+              try { return String(compileExpression(mulEval, false).eval()); } catch (e) { return mulEval; }
+            }
+            return mulEval;
+          }).join(' = ');
+          const eqRes = solveEquationText(cleanSub);
+          if (eqRes) {
+            eqRes.steps.unshift(t(`Substitute ${knownVar} = ${knownVal} into ${eqStr} → ${cleanSub}`, `${eqStr} में ${knownVar} = ${knownVal} रखने पर → ${cleanSub}`));
+            ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${eqRes.ansText}`);
+            stepsList.innerHTML = eqRes.steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+            if (record) addHistory(raw, eqRes.ansText);
+            return;
+          }
+        }
+      }
+
+      // W6: Algebraic Expansion "(a + 5)(a - 5)" or "(x + 3)(x + 4)"
+      const expM = wNorm.match(/\(([a-zA-Z])\s*([+-]\s*\d+(?:\.\d+)?)\)\s*\(\s*\1\s*([+-]\s*\d+(?:\.\d+)?)\)/);
+      if (expM) {
+        const vr = expM[1], p = parseFloat(expM[2].replace(/\s+/g, '')), q = parseFloat(expM[3].replace(/\s+/g, ''));
+        const b = p + q, c = p * q;
+        const expanded = `${vr}²${b === 0 ? '' : (b > 0 ? ' + ' + formatNum(b) + vr : ' - ' + formatNum(Math.abs(b)) + vr)}${c === 0 ? '' : (c > 0 ? ' + ' + formatNum(c) : ' - ' + formatNum(Math.abs(c)))}`;
+        const steps = [
+          t(`Identity: (x + a)(x + b) = x² + (a + b)x + ab`, `सर्वसमिका: (x + a)(x + b) = x² + (a + b)x + ab`),
+          t(`Here a = ${formatNum(p)}, b = ${formatNum(q)}`, `यहाँ a = ${formatNum(p)}, b = ${formatNum(q)}`),
+          t(`Expanded form = ${expanded}`, `विस्तारित रूप = ${expanded}`)
+        ];
+        ansBox.innerHTML = formatMathHtml(`${t('Expanded Form', 'विस्तारित रूप')}: ${expanded}`);
+        stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+        if (record) addHistory(raw, expanded);
+        return;
+      }
+
+      // W7: Triangle 3rd Angle ("त्रिभुज के दो कोण 55° और 65° हैं")
+      if (/त्रिभुज|triangle/i.test(wNorm) && /कोण|angle/i.test(wNorm)) {
+        const angs = (wNorm.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+        if (angs.length >= 2) {
+          const third = 180 - (angs[0] + angs[1]);
+          const steps = [
+            t(`Angle sum property of triangle: ∠A + ∠B + ∠C = 180°`, `त्रिभुज के तीनों कोणों का योग = 180°`),
+            t(`Third angle = 180° - (${angs[0]}° + ${angs[1]}°) = ${formatNum(third)}°`, `तीसरा कोण = 180° - (${angs[0]}° + ${angs[1]}°) = ${formatNum(third)}°`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`${t('Third Angle', 'तीसरा कोण')}: ${formatNum(third)}°`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `${formatNum(third)}°`);
+          return;
+        }
+      }
+
+      // W8: Mensuration Word Problems (Square, Rectangle, Circle, Cylinder)
+      if (/वर्ग|square/i.test(wNorm) && /भुजा|side/i.test(wNorm) && !/अंतर|root/i.test(wNorm)) {
+        const sideM = wNorm.match(/\d+(?:\.\d+)?/);
+        if (sideM) {
+          const a = parseFloat(sideM[0]);
+          const perim = 4 * a, area = a * a;
+          const steps = [
+            t(`Square side (a) = ${formatNum(a)}`, `वर्ग की भुजा (a) = ${formatNum(a)}`),
+            t(`Perimeter = 4 × a = ${formatNum(perim)}`, `परिमाप = 4 × a = ${formatNum(perim)}`),
+            t(`Area = a² = ${formatNum(area)}`, `क्षेत्रफल = a² = ${formatNum(area)}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`Perimeter = ${formatNum(perim)}, Area = ${formatNum(area)}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `P=${formatNum(perim)}, A=${formatNum(area)}`);
+          return;
+        }
+      }
+      if (/(?:^|\s)आयत(?:\s|ों|$)|\brectangle\b/i.test(wNorm)) {
+        const nums = (wNorm.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+        if (nums.length >= 2) {
+          const l = nums[0], b = nums[1], area = l * b, perim = 2 * (l + b);
+          const steps = [
+            t(`Length (l) = ${l}, Breadth (b) = ${b}`, `लंबाई (l) = ${l}, चौड़ाई (b) = ${b}`),
+            t(`Area = l × b = ${formatNum(area)}`, `क्षेत्रफल = l × b = ${formatNum(area)}`),
+            t(`Perimeter = 2(l + b) = ${formatNum(perim)}`, `परिमाप = 2(l + b) = ${formatNum(perim)}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`Area = ${formatNum(area)}, Perimeter = ${formatNum(perim)}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `A=${formatNum(area)}, P=${formatNum(perim)}`);
+          return;
+        }
+      }
+      if (/वृत्त|circle/i.test(wNorm) && /त्रिज्या|radius/i.test(wNorm)) {
+        const rM = wNorm.match(/\d+(?:\.\d+)?/);
+        if (rM) {
+          const r = parseFloat(rM[0]);
+          const piVal = /22\s*\/\s*7/.test(wNorm) ? (22 / 7) : Math.PI;
+          const circ = 2 * piVal * r, area = piVal * r * r;
+          const steps = [
+            t(`Radius (r) = ${r}`, `त्रिज्या (r) = ${r}`),
+            t(`Circumference = 2πr = ${formatNum(Number(circ.toFixed(2)))}`, `परिधि = 2πr = ${formatNum(Number(circ.toFixed(2)))}`),
+            t(`Area = πr² = ${formatNum(Number(area.toFixed(2)))}`, `क्षेत्रफल = πr² = ${formatNum(Number(area.toFixed(2)))}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`Circumference = ${formatNum(Number(circ.toFixed(2)))}, Area = ${formatNum(Number(area.toFixed(2)))}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `C=${formatNum(Number(circ.toFixed(2)))}`);
+          return;
+        }
+      }
+      if (/बेलन|cylinder/i.test(wNorm)) {
+        const nums = (wNorm.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+        if (nums.length >= 2) {
+          const r = nums[0], h = nums[1];
+          const piVal = /22\s*\/\s*7/.test(wNorm) ? (22 / 7) : Math.PI;
+          const vol = piVal * r * r * h;
+          const steps = [
+            t(`Cylinder: Radius (r) = ${r}, Height (h) = ${h}`, `बेलन: त्रिज्या (r) = ${r}, ऊँचाई (h) = ${h}`),
+            t(`Volume = πr²h = ${formatNum(Number(vol.toFixed(2)))}`, `आयतन = πr²h = ${formatNum(Number(vol.toFixed(2)))}`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`${t('Volume', 'आयतन')}: ${formatNum(Number(vol.toFixed(2)))}`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `Vol = ${formatNum(Number(vol.toFixed(2)))}`);
+          return;
+        }
+      }
+
+      // W9: Strip common Hindi/English instruction phrases so pure expressions/equations inside sentences still solve!
+      const strippedInstr = wNorm
+        .replace(/^(?:यदि|if)\s+/i, '')
+        .replace(/[,।.]?\s*(?:का\s*मान\s*(?:सरलतम\s*रूप\s*में\s*)?(?:ज्ञात\s*कीजिए|लिखिए)|को\s*हल\s*कीजिए|का\s*गुणनखंड\s*कीजिए|के\s*सभी\s*मूल\s*ज्ञात\s*कीजिए|का\s*विस्तार\s*कीजिए|ज्ञात\s*कीजिए|तो\s*[a-zA-Z]\s*का\s*मान\s*ज्ञात\s*कीजिए).*$/i, '')
+        .trim();
+
+      // W10: Fraction addition/subtraction exact form ("3/4 + 5/8")
+      const fracExprM = strippedInstr.match(/^(-?\d+)\s*\/\s*(\d+)\s*([+-])\s*(-?\d+)\s*\/\s*(\d+)$/);
+      if (fracExprM) {
+        const n1 = parseInt(fracExprM[1], 10), d1 = parseInt(fracExprM[2], 10);
+        const op = fracExprM[3], n2 = parseInt(fracExprM[4], 10), d2 = parseInt(fracExprM[5], 10);
+        if (d1 !== 0 && d2 !== 0) {
+          const num = op === '+' ? (n1 * d2 + n2 * d1) : (n1 * d2 - n2 * d1);
+          const den = d1 * d2;
+          const g = gcd(num, den);
+          const sn = num / g, sd = den / g;
+          const steps = [
+            t(`Given: ${n1}/${d1} ${op} ${n2}/${d2}`, `दिया है: ${n1}/${d1} ${op} ${n2}/${d2}`),
+            t(`Common denominator: (${n1 * d2} ${op} ${n2 * d1}) / ${den} = ${num}/${den}`, `हर समान करने पर: ${num}/${den}`),
+            t(`Simplified form = ${sn}/${sd} (Decimal: ${formatNum(sn / sd)})`, `सरलतम रूप = ${sn}/${sd} (${formatNum(sn / sd)})`)
+          ];
+          ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${sn}/${sd} (${formatNum(sn / sd)})`);
+          stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
+          if (record) addHistory(raw, `${sn}/${sd}`);
+          return;
+        }
+      }
+
+      // Use strippedInstr for equation / polynomial / arithmetic checks below if it differs
+      const evalTarget = strippedInstr || wNorm;
+
       // 1. Check Percentage ("15% of 240")
       const pctMatch = norm.match(/^(-?\d+(?:\.\d+)?)\s*%\s*(?:of|ka|का)\s*(-?\d+(?:\.\d+)?)$/i);
       if (pctMatch) {
@@ -1028,8 +1322,8 @@
       }
 
       // 2. Check Equation (=)
-      if (norm.includes('=')) {
-        const eqRes = solveEquationText(norm);
+      if (evalTarget.includes('=')) {
+        const eqRes = solveEquationText(evalTarget);
         if (eqRes) {
           ansBox.innerHTML = formatMathHtml(`${t('Answer', 'उत्तर')}: ${eqRes.ansText}`);
           stepsList.innerHTML = eqRes.steps.map((s) => `<li>${formatMathHtml(s)}</li>`).join('');
@@ -1040,7 +1334,7 @@
 
       // 3. Arithmetic / Scientific Expression
       try {
-        const compiled = compileExpression(norm, false);
+        const compiled = compileExpression(evalTarget, false);
         const val = compiled.eval();
         if (typeof val === 'number' && Number.isFinite(val)) {
           const formatted = formatNum(val);
@@ -1281,9 +1575,9 @@
       }
 
       // F) Polynomial Factorization & Roots WITHOUT '=' (e.g. x² + 7x + 10 or 2x² - 5x - 3)
-      if (!norm.includes('=')) {
-        const v = detectVariable(norm);
-        const poly = parsePolySide(norm, v);
+      if (!evalTarget.includes('=')) {
+        const v = detectVariable(evalTarget);
+        const poly = parsePolySide(evalTarget, v);
         if (poly && Math.abs(poly.a) > 1e-12) {
           const { a, b, c } = poly;
           const D = b * b - 4 * a * c;
