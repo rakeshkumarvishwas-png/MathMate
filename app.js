@@ -916,10 +916,34 @@
       return { ansText: `${v} = ${formatNum(xVal)}`, steps };
     }
 
+    function showShapeDiagram(shape, p1, p2) {
+      const diagBox = document.getElementById('scanDiagramBox');
+      if (!diagBox) return;
+      let svg = '';
+      if (shape === 'square') {
+        svg = `<svg viewBox="0 0 180 120" class="w-44 h-28" aria-label="Square diagram"><rect x="45" y="18" width="76" height="76" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" stroke-width="2.5"/><text x="83" y="110" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">a = ${formatNum(p1)}</text><text x="130" y="60" font-size="11" font-weight="bold" fill="currentColor">a = ${formatNum(p1)}</text></svg>`;
+      } else if (shape === 'rectangle') {
+        svg = `<svg viewBox="0 0 200 120" class="w-48 h-28" aria-label="Rectangle diagram"><rect x="30" y="22" width="120" height="66" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" stroke-width="2.5"/><text x="90" y="106" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">l = ${formatNum(p1)}</text><text x="158" y="58" font-size="11" font-weight="bold" fill="currentColor">b = ${formatNum(p2)}</text></svg>`;
+      } else if (shape === 'circle') {
+        svg = `<svg viewBox="0 0 160 120" class="w-40 h-28" aria-label="Circle diagram"><circle cx="80" cy="60" r="42" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" stroke-width="2.5"/><circle cx="80" cy="60" r="3" fill="#e11d48"/><line x1="80" y1="60" x2="122" y2="60" stroke="#e11d48" stroke-width="2"/><text x="100" y="54" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">r = ${formatNum(p1)}</text></svg>`;
+      } else if (shape === 'triangle') {
+        svg = `<svg viewBox="0 0 180 120" class="w-44 h-28" aria-label="Triangle diagram"><polygon points="90,18 30,96 150,96" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" stroke-width="2.5"/><text x="90" y="38" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">${formatNum(180 - p1 - p2)}°</text><text x="48" y="90" font-size="10" font-weight="bold" fill="currentColor">${formatNum(p1)}°</text><text x="115" y="90" font-size="10" font-weight="bold" fill="currentColor">${formatNum(p2)}°</text></svg>`;
+      } else if (shape === 'cylinder') {
+        svg = `<svg viewBox="0 0 170 130" class="w-44 h-32" aria-label="Cylinder diagram"><ellipse cx="75" cy="24" rx="38" ry="11" fill="rgba(79,70,229,0.18)" stroke="#4f46e5" stroke-width="2.2"/><path d="M37 24 L37 96 A38 11 0 0 0 113 96 L113 24" fill="rgba(79,70,229,0.10)" stroke="#4f46e5" stroke-width="2.2"/><line x1="75" y1="24" x2="113" y2="24" stroke="#e11d48" stroke-width="2"/><text x="94" y="18" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor">r=${formatNum(p1)}</text><text x="122" y="64" font-size="11" font-weight="bold" fill="currentColor">h=${formatNum(p2)}</text></svg>`;
+      }
+      if (svg) {
+        diagBox.innerHTML = svg;
+        diagBox.classList.remove('hidden');
+      }
+    }
+
     function solveScannedQuestion(record = false) {
       const raw = scanQuestionInput.value.trim();
       const ansBox = document.getElementById('scanAnswerBox');
       const stepsList = document.getElementById('scanStepsList');
+      const diagBox = document.getElementById('scanDiagramBox');
+      if (diagBox) { diagBox.innerHTML = ''; diagBox.classList.add('hidden'); }
+
       if (!raw) {
         ansBox.textContent = '';
         stepsList.innerHTML = `<li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Upload a photo/PDF or type a math question above.', 'ऊपर फोटो/PDF अपलोड करें या सवाल लिखें।'))}</li>`;
@@ -1200,6 +1224,7 @@
             t(`Angle sum property of triangle: ∠A + ∠B + ∠C = 180°`, `त्रिभुज के तीनों कोणों का योग = 180°`),
             t(`Third angle = 180° - (${angs[0]}° + ${angs[1]}°) = ${formatNum(third)}°`, `तीसरा कोण = 180° - (${angs[0]}° + ${angs[1]}°) = ${formatNum(third)}°`)
           ];
+          showShapeDiagram('triangle', angs[0], angs[1]);
           ansBox.innerHTML = formatMathHtml(`${t('Third Angle', 'तीसरा कोण')}: ${formatNum(third)}°`);
           stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
           if (record) addHistory(raw, `${formatNum(third)}°`);
@@ -1218,6 +1243,7 @@
             t(`Perimeter = 4 × a = ${formatNum(perim)}`, `परिमाप = 4 × a = ${formatNum(perim)}`),
             t(`Area = a² = ${formatNum(area)}`, `क्षेत्रफल = a² = ${formatNum(area)}`)
           ];
+          showShapeDiagram('square', a, a);
           ansBox.innerHTML = formatMathHtml(`Perimeter = ${formatNum(perim)}, Area = ${formatNum(area)}`);
           stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
           if (record) addHistory(raw, `P=${formatNum(perim)}, A=${formatNum(area)}`);
@@ -1233,6 +1259,7 @@
             t(`Area = l × b = ${formatNum(area)}`, `क्षेत्रफल = l × b = ${formatNum(area)}`),
             t(`Perimeter = 2(l + b) = ${formatNum(perim)}`, `परिमाप = 2(l + b) = ${formatNum(perim)}`)
           ];
+          showShapeDiagram('rectangle', l, b);
           ansBox.innerHTML = formatMathHtml(`Area = ${formatNum(area)}, Perimeter = ${formatNum(perim)}`);
           stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
           if (record) addHistory(raw, `A=${formatNum(area)}, P=${formatNum(perim)}`);
@@ -1250,6 +1277,7 @@
             t(`Circumference = 2πr = ${formatNum(Number(circ.toFixed(2)))}`, `परिधि = 2πr = ${formatNum(Number(circ.toFixed(2)))}`),
             t(`Area = πr² = ${formatNum(Number(area.toFixed(2)))}`, `क्षेत्रफल = πr² = ${formatNum(Number(area.toFixed(2)))}`)
           ];
+          showShapeDiagram('circle', r, r);
           ansBox.innerHTML = formatMathHtml(`Circumference = ${formatNum(Number(circ.toFixed(2)))}, Area = ${formatNum(Number(area.toFixed(2)))}`);
           stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
           if (record) addHistory(raw, `C=${formatNum(Number(circ.toFixed(2)))}`);
@@ -1266,6 +1294,7 @@
             t(`Cylinder: Radius (r) = ${r}, Height (h) = ${h}`, `बेलन: त्रिज्या (r) = ${r}, ऊँचाई (h) = ${h}`),
             t(`Volume = πr²h = ${formatNum(Number(vol.toFixed(2)))}`, `आयतन = πr²h = ${formatNum(Number(vol.toFixed(2)))}`)
           ];
+          showShapeDiagram('cylinder', r, h);
           ansBox.innerHTML = formatMathHtml(`${t('Volume', 'आयतन')}: ${formatNum(Number(vol.toFixed(2)))}`);
           stepsList.innerHTML = steps.map((st) => `<li>${formatMathHtml(st)}</li>`).join('');
           if (record) addHistory(raw, `Vol = ${formatNum(Number(vol.toFixed(2)))}`);
@@ -4056,3 +4085,162 @@
     if (fSearch) fSearch.addEventListener('input', renderFormulaLibrary);
     populateChapterSelect();
     renderFormulaLibrary();
+
+
+    // ==================== 10-QUESTION TIMED MOCK TEST & MISTAKE NOTEBOOK ====================
+    let mistakes = [];
+    try {
+      const sm = localStorage.getItem('mathmate_mistakes');
+      if (sm) mistakes = JSON.parse(sm);
+    } catch (e) {}
+
+    function saveMistakes() {
+      try { localStorage.setItem('mathmate_mistakes', JSON.stringify(mistakes.slice(0, 40))); } catch (e) {}
+    }
+
+    function renderMistakes() {
+      const list = document.getElementById('mistakesList');
+      if (!list) return;
+      if (mistakes.length === 0) {
+        list.innerHTML = `<div class="text-[var(--text-muted)] text-center py-4">${escapeHtml(t('No mistakes logged yet — great job!', 'अभी कोई गलती दर्ज नहीं है!'))}</div>`;
+        return;
+      }
+      list.innerHTML = mistakes.map((m, i) => `
+        <button type="button" data-mk-idx="${i}" class="mk-item w-full text-left p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/50 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-mono-math font-semibold truncate">${escapeHtml(m.q)}</div>
+            <div class="text-[11px] text-rose-600 dark:text-rose-400">Your ans: ${escapeHtml(m.yours || '—')} | Correct: <strong>${escapeHtml(m.ans)}</strong></div>
+          </div>
+          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">Solve →</span>
+        </button>
+      `).join('');
+      document.querySelectorAll('.mk-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = mistakes[Number(btn.dataset.mkIdx)];
+          if (item) {
+            scanQuestionInput.value = item.solveStr;
+            solveScannedQuestion(false);
+            switchTab('scan');
+          }
+        });
+      });
+    }
+
+    const clearMkBtn = document.getElementById('clearMistakesBtn');
+    if (clearMkBtn) {
+      clearMkBtn.addEventListener('click', () => {
+        mistakes = [];
+        saveMistakes();
+        renderMistakes();
+      });
+    }
+
+    // Also log wrong Practice Quiz answers to Mistake Notebook
+    const quizChkBtn = document.getElementById('quizCheckBtn');
+    if (quizChkBtn) {
+      quizChkBtn.addEventListener('click', () => {
+        const userAns = document.getElementById('quizAnswerInput').value.trim().replace(/\s+/g, '').toLowerCase();
+        const validList = quizState.expected.toLowerCase().split(',');
+        if (!validList.includes(userAns)) {
+          const qt = document.getElementById('quizQuestionText').textContent;
+          mistakes.unshift({ q: qt, yours: userAns, ans: quizState.expected, solveStr: quizState.solveStr });
+          saveMistakes();
+          renderMistakes();
+        }
+      });
+    }
+
+    let mockState = { active: false, idx: 0, score: 0, secs: 300, timer: null, questions: [] };
+    function buildMockQuestions() {
+      const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+      const qs = [];
+      for (let i = 0; i < 10; i++) {
+        const kind = i % 5;
+        if (kind === 0) {
+          const x = rand(2, 12), a = rand(2, 6), b = rand(1, 12);
+          qs.push({ q: `Solve: ${a}x + ${b} = ${a * x + b}`, ans: String(x), solveStr: `${a}x + ${b} = ${a * x + b}` });
+        } else if (kind === 1) {
+          const p = [10, 20, 25, 50][rand(0, 3)], tot = rand(2, 12) * 20;
+          qs.push({ q: `${p}% of ${tot} = ?`, ans: String((p / 100) * tot), solveStr: `${p}% of ${tot}` });
+        } else if (kind === 2) {
+          const a = rand(2, 8), d = rand(2, 5), n = rand(5, 10);
+          qs.push({ q: `AP: a=${a}, d=${d}, n=${n}. Find aₙ`, ans: String(a + (n - 1) * d), solveStr: `a=${a} d=${d} n=${n} an=?` });
+        } else if (kind === 3) {
+          const k = rand(2, 6), p = rand(2, 4);
+          qs.push({ q: `Find d/dx(${k}x^${p})`, ans: `${k * p}x^${p - 1}`, solveStr: `d/dx(${k}x^${p})` });
+        } else {
+          const sp = [40, 50, 60][rand(0, 2)], tm = rand(2, 5);
+          qs.push({ q: `Speed=${sp} km/h, Time=${tm} hrs. Distance (km)?`, ans: String(sp * tm), solveStr: `${sp} * ${tm}` });
+        }
+      }
+      return qs;
+    }
+
+    function finishMockTest() {
+      clearInterval(mockState.timer);
+      mockState.active = false;
+      const area = document.getElementById('mockActiveArea');
+      const resBox = document.getElementById('mockResultBox');
+      if (area) area.classList.add('hidden');
+      if (resBox) {
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = `
+          <div class="font-bold text-indigo-600 dark:text-indigo-400">Mock Test Completed! 🎉</div>
+          <div>Final Score: <strong>${mockState.score} / 10</strong> (${mockState.score * 10}%)</div>
+          <div class="text-[11px] text-[var(--text-muted)]">Any wrong answers were saved to your Mistake Notebook below.</div>
+        `;
+      }
+      const startBtn = document.getElementById('mockStartBtn');
+      if (startBtn) startBtn.textContent = 'Restart Test';
+    }
+
+    function showMockQuestion() {
+      const item = mockState.questions[mockState.idx];
+      if (!item) { finishMockTest(); return; }
+      document.getElementById('mockProgressLbl').textContent = `Question ${mockState.idx + 1} / 10`;
+      document.getElementById('mockScoreLbl').textContent = `Correct: ${mockState.score}`;
+      document.getElementById('mockQuestionBox').textContent = item.q;
+      const inp = document.getElementById('mockAnswerInput');
+      inp.value = '';
+      inp.focus();
+    }
+
+    const mockStartBtn = document.getElementById('mockStartBtn');
+    if (mockStartBtn) {
+      mockStartBtn.addEventListener('click', () => {
+        clearInterval(mockState.timer);
+        mockState = { active: true, idx: 0, score: 0, secs: 300, timer: null, questions: buildMockQuestions() };
+        document.getElementById('mockResultBox').classList.add('hidden');
+        document.getElementById('mockActiveArea').classList.remove('hidden');
+        mockStartBtn.textContent = 'Restart';
+        showMockQuestion();
+        mockState.timer = setInterval(() => {
+          mockState.secs--;
+          const mm = String(Math.floor(mockState.secs / 60)).padStart(2, '0');
+          const ss = String(mockState.secs % 60).padStart(2, '0');
+          document.getElementById('mockTimerBadge').textContent = `${mm}:${ss}`;
+          if (mockState.secs <= 0) finishMockTest();
+        }, 1000);
+      });
+    }
+
+    const mockSubmitBtn = document.getElementById('mockSubmitBtn');
+    if (mockSubmitBtn) {
+      mockSubmitBtn.addEventListener('click', () => {
+        if (!mockState.active) return;
+        const item = mockState.questions[mockState.idx];
+        const ans = document.getElementById('mockAnswerInput').value.trim().replace(/\s+/g, '').toLowerCase();
+        if (ans === item.ans.toLowerCase()) {
+          mockState.score++;
+        } else {
+          mistakes.unshift({ q: item.q, yours: ans || 'skipped', ans: item.ans, solveStr: item.solveStr });
+          saveMistakes();
+          renderMistakes();
+        }
+        mockState.idx++;
+        if (mockState.idx >= 10) finishMockTest();
+        else showMockQuestion();
+      });
+    }
+
+    renderMistakes();

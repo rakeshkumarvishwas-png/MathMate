@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start">
   <!-- App Shell (Phone-friendly centered container) -->
@@ -363,6 +363,7 @@
             </div>
           </div>
           <div id="scanAnswerBox" contenteditable="true" spellcheck="false" class="font-mono-math text-lg font-bold text-indigo-600 dark:text-indigo-400 p-1.5 -m-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 select-text"></div>
+          <div id="scanDiagramBox" class="hidden p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center"></div>
           <ol id="scanStepsList" contenteditable="true" spellcheck="false" class="space-y-2 text-xs leading-relaxed list-decimal list-inside text-[var(--text-main)] p-1.5 -m-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 select-text"></ol>
         </div>
       </section>
@@ -974,6 +975,43 @@
           </div>
           <div id="bookmarksList" class="space-y-2 text-xs"></div>
         </div>
+
+        <!-- 10-Question Timed Mock Test Mode -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold">⏱️ 10-Question Timed Mock Test</h2>
+              <p class="text-[11px] text-[var(--text-muted)]">Mixed Class 6–12 &amp; Exam test (5 min timer)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="mockTimerBadge" class="text-xs font-mono-num font-bold px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">05:00</span>
+              <button id="mockStartBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Start Test</button>
+            </div>
+          </div>
+
+          <div id="mockActiveArea" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] font-mono-num text-[var(--text-muted)]">
+              <span id="mockProgressLbl">Question 1 / 10</span>
+              <span id="mockScoreLbl">Correct: 0</span>
+            </div>
+            <div id="mockQuestionBox" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 font-mono-math text-sm font-bold"></div>
+            <div class="flex gap-2">
+              <input id="mockAnswerInput" type="text" placeholder="Type answer..." class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono-math text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="mockSubmitBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Next →</button>
+            </div>
+          </div>
+
+          <div id="mockResultBox" class="hidden p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 text-xs font-mono-math space-y-1"></div>
+        </div>
+
+        <!-- Mistake Notebook -->
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">📓 Mistake Notebook (गलतियों की कॉपी)</h2>
+            <button id="clearMistakesBtn" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 font-semibold">Clear</button>
+          </div>
+          <div id="mistakesList" class="space-y-2 text-xs"></div>
+        </div>
       </section>
 
     </main>
@@ -1088,6 +1126,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
