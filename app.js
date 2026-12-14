@@ -3124,8 +3124,196 @@
     });
 
     // Copy full editable solution
-    document.getElementById('printSolBtn').addEventListener('click', () => {
-      window.print();
+    function buildPdfFromJpegCanvases(canvases) {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let offset = 0;
+      const pushStr = (s) => {
+        const b = encoder.encode(s);
+        chunks.push(b);
+        offset += b.length;
+      };
+      const pushBytes = (b) => {
+        chunks.push(b);
+        offset += b.length;
+      };
+
+      const objs = [];
+      const addObj = (bodyFn) => {
+        const id = objs.length + 1;
+        objs.push({ id, bodyFn });
+        return id;
+      };
+
+      const catalogId = addObj(() => '');
+      const pagesId = addObj(() => '');
+      const pageIds = [];
+
+      canvases.forEach((cvs) => {
+        const dataUrl = cvs.toDataURL('image/jpeg', 0.92);
+        const b64 = dataUrl.split(',')[1];
+        const bin = atob(b64);
+        const jpgBytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) jpgBytes[i] = bin.charCodeAt(i);
+
+        const imgId = addObj(() => ({
+          header: `<< /Type /XObject /Subtype /Image /Width ${cvs.width} /Height ${cvs.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgBytes.length} >>\nstream\n`,
+          stream: jpgBytes,
+          footer: `\nendstream`
+        }));
+
+        const contentStr = `q\n595 0 0 842 0 0 cm\n/Im1 Do\nQ\n`;
+        const contentId = addObj(() => `<< /Length ${contentStr.length} >>\nstream\n${contentStr}endstream`);
+
+        const pageId = addObj(() =>
+          `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im1 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>`
+        );
+        pageIds.push(pageId);
+      });
+
+      objs[catalogId - 1].bodyFn = () => `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+      objs[pagesId - 1].bodyFn = () => `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+      pushStr('%PDF-1.4\n');
+      const offsets = [0];
+      for (let i = 0; i < objs.length; i++) {
+        offsets.push(offset);
+        pushStr(`${objs[i].id} 0 obj\n`);
+        const body = objs[i].bodyFn();
+        if (typeof body === 'string') {
+          pushStr(body + '\n');
+        } else {
+          pushStr(body.header);
+          pushBytes(body.stream);
+          pushStr(body.footer + '\n');
+        }
+        pushStr('endobj\n');
+      }
+      const xrefPos = offset;
+      pushStr(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`);
+      for (let i = 1; i < offsets.length; i++) {
+        pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+      pushStr(`trailer\n<< /Size ${objs.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    function renderSolutionToCanvases(question, answer, steps) {
+      const W = 1190, H = 1684;
+      const pad = 72;
+      const maxW = W - pad * 2;
+      const pages = [];
+
+      const newPage = (isFirst) => {
+        const cvs = document.createElement('canvas');
+        cvs.width = W;
+        cvs.height = H;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#4f46e5';
+        ctx.fillRect(0, 0, W, 14);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 22px Inter, Arial, sans-serif';
+        ctx.fillText('MathMate — Step-by-Step Solution', pad, 62);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad, 82);
+        ctx.lineTo(W - pad, 82);
+        ctx.stroke();
+        pages.push({ cvs, ctx });
+        return isFirst ? 124 : 120;
+      };
+
+      const wrapText = (ctx, text, maxWidth) => {
+        const words = String(text || '').split(/\s+/);
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          const test = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(test).width > maxWidth && cur) {
+            lines.push(cur);
+            cur = w;
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines.length ? lines : [''];
+      };
+
+      let y = newPage(true);
+      const drawBlock = (text, font, color, lineH, gapAfter = 14) => {
+        let curPage = pages[pages.length - 1];
+        curPage.ctx.font = font;
+        const lines = wrapText(curPage.ctx, text, maxW);
+        for (const line of lines) {
+          if (y + lineH > H - 70) {
+            y = newPage(false);
+            curPage = pages[pages.length - 1];
+            curPage.ctx.font = font;
+          }
+          curPage.ctx.fillStyle = color;
+          curPage.ctx.fillText(line, pad, y);
+          y += lineH;
+        }
+        y += gapAfter;
+      };
+
+      if (question) {
+        drawBlock('Question: ' + question, '600 26px Inter, Noto Sans Devanagari, sans-serif', '#334155', 36, 18);
+      }
+      if (answer) {
+        drawBlock(answer, '700 32px Inter, Noto Sans Devanagari, sans-serif', '#3730a3', 42, 22);
+      }
+      steps.forEach((st, idx) => {
+        drawBlock(`${idx + 1}. ${st}`, '400 24px Inter, Noto Sans Devanagari, sans-serif', '#0f172a', 34, 12);
+      });
+
+      return pages.map((p) => p.cvs);
+    }
+
+    document.getElementById('printSolBtn').addEventListener('click', async () => {
+      const q = (document.getElementById('scanQuestionInput')?.value || '').trim();
+      const ans = (document.getElementById('scanAnswerBox')?.innerText || '').trim();
+      const steps = Array.from(document.querySelectorAll('#scanStepsList li'))
+        .map((li) => li.innerText.trim())
+        .filter(Boolean);
+
+      if (!ans && steps.length === 0) {
+        showToast(t('Solve a question first to export PDF', 'PDF बनाने के लिए पहले कोई सवाल हल करें'));
+        return;
+      }
+
+      try {
+        showToast(t('Generating PDF...', 'PDF तैयार हो रहा है...'));
+        const canvases = renderSolutionToCanvases(q, ans, steps);
+        const pdfBlob = buildPdfFromJpegCanvases(canvases);
+        const fileName = 'MathMate-Solution.pdf';
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            files: [pdfFile],
+            title: 'MathMate Solution'
+          });
+          return;
+        }
+
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast(t('PDF downloaded!', 'PDF डाउनलोड हो गया!'));
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        try { window.print(); } catch (e) {}
+      }
     });
 
     document.getElementById('copySolBtn').addEventListener('click', () => {
