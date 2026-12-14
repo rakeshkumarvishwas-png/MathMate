@@ -2057,20 +2057,48 @@
         : 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800';
     }
 
+    function refreshSavedOpfsBtn() {
+      const quickBtn = document.getElementById('edgeQuickLoadBtn');
+      const clearBtn = document.getElementById('edgeClearSavedBtn');
+      if (!quickBtn) return;
+      let meta = null;
+      try {
+        const raw = localStorage.getItem('mathmate_opfs_model_meta');
+        if (raw) meta = JSON.parse(raw);
+      } catch (e) {}
+      if (meta && meta.name) {
+        quickBtn.classList.remove('hidden');
+        quickBtn.textContent = t(`⚡ Quick Load Saved (${meta.name.slice(0, 18)})`, `⚡ सेव्ड मॉडल लोड करें (${meta.name.slice(0, 18)})`);
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else {
+        quickBtn.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+    }
+
     function initEdgeHint() {
       const hint = document.getElementById('edgeAiHintText');
       if (!hint) return;
+      refreshSavedOpfsBtn();
+      let hasSaved = false;
+      try { hasSaved = Boolean(localStorage.getItem('mathmate_opfs_model_meta')); } catch (e) {}
       if (!('gpu' in navigator)) {
         updateEdgeBadge('WebGPU Off');
         hint.textContent = t(
           'WebGPU not detected on this browser. Use latest Chrome/Edge, or use "Solve Step-by-Step" offline.',
           'इस ब्राउज़र में WebGPU उपलब्ध नहीं है। लेटेस्ट Chrome/Edge उपयोग करें या "Solve Step-by-Step" चलाएं।'
         );
+      } else if (hasSaved) {
+        updateEdgeBadge('Saved Offline');
+        hint.textContent = t(
+          'Saved model found in browser storage! Tap "Quick Load Saved" — no file picking or internet needed.',
+          'ब्राउज़र में सेव्ड मॉडल मिला! बिना इंटरनेट या फाइल चुने सीधे "Quick Load" दबाएं।'
+        );
       } else {
         updateEdgeBadge('WebGPU Ready');
         hint.textContent = t(
-          'WebGPU ready! Pick a local .litertlm model file or load Gemma 4 E2B.',
-          'WebGPU तैयार है! लोकल .litertlm मॉडल चुनें या Gemma 4 E2B लोड करें।'
+          'WebGPU ready! Pick a local .litertlm model once — it will auto-save for 1-tap quick load.',
+          'WebGPU तैयार है! 1 बार .litertlm फाइल चुनें — अगली बार के लिए अपने-आप सेव हो जाएगी।'
         );
       }
     }
@@ -2087,11 +2115,56 @@
           const mod = await getEdgeMod();
           await mod.loadEdgeModel(file, file.name);
           updateEdgeBadge('Ready: ' + file.name.slice(0, 18), true);
-          showToast(t('Offline AI Ready!', 'ऑफलाइन AI तैयार है!'));
+          showToast(t('Offline AI Ready! Saving for 1-tap reload...', 'ऑफलाइन AI तैयार! अगली बार के लिए सेव हो रहा है...'));
+          mod.saveModelToOpfs(file).then((ok) => {
+            if (ok) {
+              refreshSavedOpfsBtn();
+              showToast(t('Model saved for 1-tap offline load!', 'मॉडल 1-टैप ऑफलाइन लोड के लिए सेव हो गया!'));
+            }
+          });
         } catch (err) {
           updateEdgeBadge('Load Failed');
           showToast(err.message || 'Model load failed');
         }
+      });
+    }
+
+    const edgeQuickLoadBtn = document.getElementById('edgeQuickLoadBtn');
+    if (edgeQuickLoadBtn) {
+      edgeQuickLoadBtn.addEventListener('click', async () => {
+        updateEdgeBadge('Loading...');
+        showToast(t('Loading saved offline model...', 'सेव्ड ऑफलाइन मॉडल लोड हो रहा है...'));
+        try {
+          const mod = await getEdgeMod();
+          const savedFile = await mod.getSavedOpfsFile();
+          if (!savedFile) {
+            await mod.clearSavedOpfsModel();
+            refreshSavedOpfsBtn();
+            updateEdgeBadge('WebGPU Ready');
+            showToast(t('Saved model missing — please pick .litertlm file again.', 'सेव्ड मॉडल नहीं मिला — कृपया .litertlm फाइल दोबारा चुनें।'));
+            return;
+          }
+          const meta = mod.getSavedModelMeta();
+          const label = (meta && meta.name) || 'Saved Model';
+          await mod.loadEdgeModel(savedFile, label);
+          updateEdgeBadge('Ready: ' + label.slice(0, 18), true);
+          showToast(t('Offline AI Ready!', 'ऑफलाइन AI तैयार है!'));
+        } catch (err) {
+          updateEdgeBadge('Load Failed');
+          showToast(err.message || 'Quick load failed');
+        }
+      });
+    }
+
+    const edgeClearSavedBtn = document.getElementById('edgeClearSavedBtn');
+    if (edgeClearSavedBtn) {
+      edgeClearSavedBtn.addEventListener('click', async () => {
+        try {
+          const mod = await getEdgeMod();
+          await mod.clearSavedOpfsModel();
+          refreshSavedOpfsBtn();
+          showToast(t('Saved model removed from browser storage.', 'सेव्ड मॉडल ब्राउज़र स्टोरेज से हटा दिया गया।'));
+        } catch (e) {}
       });
     }
 

@@ -1,4 +1,4 @@
-// MathMate v24 Offline On-Device AI Engine (Google AI Edge LiteRT-LM Web API)
+// MathMate v25 Offline On-Device AI Engine (Google AI Edge LiteRT-LM Web API)
 const LITERT_CDN = 'https://cdn.jsdelivr.net/npm/@litert-lm/core/+esm';
 
 const edgeState = {
@@ -106,6 +106,67 @@ export function cancelEdgeGeneration() {
     try { edgeState.conversation.cancel(); } catch (e) {}
     edgeState.generating = false;
   }
+}
+
+
+const OPFS_FILE_NAME = 'mathmate-saved-model.litertlm';
+const OPFS_META_KEY = 'mathmate_opfs_model_meta';
+
+export function hasOpfs() {
+  return typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function';
+}
+
+export function getSavedModelMeta() {
+  try {
+    const raw = localStorage.getItem(OPFS_META_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function saveModelToOpfs(file) {
+  if (!hasOpfs() || !file) return false;
+  try {
+    if (navigator.storage.persist) {
+      try { await navigator.storage.persist(); } catch (e) {}
+    }
+    const root = await navigator.storage.getDirectory();
+    const handle = await root.getFileHandle(OPFS_FILE_NAME, { create: true });
+    const writable = await handle.createWritable();
+    await file.stream().pipeTo(writable);
+    try {
+      localStorage.setItem(OPFS_META_KEY, JSON.stringify({
+        name: file.name || 'Saved Model',
+        size: file.size || 0,
+        savedAt: Date.now()
+      }));
+    } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function getSavedOpfsFile() {
+  if (!hasOpfs()) return null;
+  try {
+    const root = await navigator.storage.getDirectory();
+    const handle = await root.getFileHandle(OPFS_FILE_NAME);
+    const file = await handle.getFile();
+    return file && file.size > 0 ? file : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function clearSavedOpfsModel() {
+  try { localStorage.removeItem(OPFS_META_KEY); } catch (e) {}
+  if (!hasOpfs()) return;
+  try {
+    const root = await navigator.storage.getDirectory();
+    await root.removeEntry(OPFS_FILE_NAME);
+  } catch (e) {}
 }
 
 export async function unloadEdgeModel() {
