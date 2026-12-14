@@ -42,6 +42,11 @@ jobs:
             sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <application|' "$MANIFEST"
           fi
 
+      - name: Use fixed debug keystore (same signature every build, so updates install over old app)
+        run: |
+          mkdir -p ~/.android
+          cp android-keystore/debug.keystore ~/.android/debug.keystore
+
       - name: Build Debug APK
         run: |
           cd android
