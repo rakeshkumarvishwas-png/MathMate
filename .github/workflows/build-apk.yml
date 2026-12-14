@@ -69,7 +69,7 @@ jobs:
       - name: Upload MathMate APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MathMate-v27-APK
+          name: MathMate-v28-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publish APK to the latest-apk release (public direct download)
