@@ -1,0 +1,8 @@
+{
+  "appId": "com.mathmate.app",
+  "appName": "MathMate",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
