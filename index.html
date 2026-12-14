@@ -1459,6 +1459,28 @@ html.dark .solve-btn-selected {
       </div>
     </div>
 
+    <!-- PDF Preview Modal -->
+    <div id="pdfPreviewModal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+      <div class="w-full max-w-lg bg-[var(--bg-card)] rounded-t-3xl sm:rounded-3xl p-4 space-y-3 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold" id="pdfPreviewTitle">📄 PDF Preview</h3>
+            <p class="text-[11px] text-[var(--text-muted)]" id="pdfPreviewSubtitle">Check before downloading</p>
+          </div>
+          <button id="pdfPreviewCloseBtn" aria-label="Close PDF preview" type="button" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div id="pdfPreviewPages" class="flex-1 overflow-y-auto space-y-3 bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-slate-800"></div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="pdfShareBtn" type="button" class="hidden py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] text-xs font-bold border border-slate-200 dark:border-slate-700">
+            📤 Share
+          </button>
+          <button id="pdfDownloadBtn" type="button" class="col-span-2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+            ⬇️ Download PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
         <!-- Toast Notification -->
     <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg">
       Copied!
@@ -3598,7 +3620,12 @@ window.__MathMateEdgeAI = { hasWebGpu, getEdgeStatus, loadEdgeModel, solveWithEd
         }
         setActiveSolveBtn('scanAiSolveBtn');
         ansBox.textContent = t('AI Network Blocked / Unavailable', 'AI नेटवर्क उपलब्ध नहीं है');
-        stepsList.innerHTML = `<li class="list-none text-rose-500">${escapeHtml((lastError && lastError.message) || 'Failed to fetch')}</li><li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Tip: On Android, opening HTML via content:// blocks internet APIs. Use the blue "Solve Step-by-Step" button for equations, or open via Chrome/local server.', 'सुझाव: Android में content:// से खोलने पर इंटरनेट API ब्लॉक हो सकती है। समीकरण के लिए नीला "Solve Step-by-Step" बटन दबाएं।'))}</li>`;
+        const rawErrMsg = (lastError && lastError.message) || 'Failed to fetch';
+        const isNativeOrDns = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || /Unable to resolve host|UnknownHostException|Failed to connect|timeout|Network/i.test(rawErrMsg);
+        const errTip = isNativeOrDns
+          ? t('Tip: Network/DNS could not reach Gemini API. Check your Mobile Data / Wi-Fi, or turn OFF Private DNS in phone Settings and retry. For equations, use "Solve Step-by-Step" or "Offline AI".', 'सुझाव: नेटवर्क/DNS Gemini API तक नहीं पहुँच पा रहा। अपना Mobile Data / Wi-Fi जांचें या फोन Settings में Private DNS बंद करके फिर कोशिश करें। समीकरण के लिए "Solve Step-by-Step" या "Offline AI" दबाएं।')
+          : t('Tip: On Android, opening HTML via content:// blocks internet APIs. Use the blue "Solve Step-by-Step" button for equations, or open via Chrome/local server.', 'सुझाव: Android में content:// से खोलने पर इंटरनेट API ब्लॉक हो सकती है। समीकरण के लिए नीला "Solve Step-by-Step" बटन दबाएं।');
+        stepsList.innerHTML = `<li class="list-none text-rose-500">${escapeHtml(rawErrMsg)}</li><li class="list-none text-[var(--text-muted)]">${escapeHtml(errTip)}</li>`;
         return;
       }
 
@@ -4939,7 +4966,62 @@ window.__MathMateEdgeAI = { hasWebGpu, getEdgeStatus, loadEdgeModel, solveWithEd
       return pages.map((p) => p.cvs);
     }
 
-    document.getElementById('printSolBtn').addEventListener('click', async () => {
+    let pendingPdfBlob = null;
+    let pendingPdfFile = null;
+    const pdfPreviewModal = document.getElementById('pdfPreviewModal');
+    const pdfPreviewPages = document.getElementById('pdfPreviewPages');
+    const pdfPreviewTitle = document.getElementById('pdfPreviewTitle');
+    const pdfPreviewSubtitle = document.getElementById('pdfPreviewSubtitle');
+    const pdfDownloadBtn = document.getElementById('pdfDownloadBtn');
+    const pdfShareBtn = document.getElementById('pdfShareBtn');
+    const pdfPreviewCloseBtn = document.getElementById('pdfPreviewCloseBtn');
+
+    function closePdfPreview() {
+      if (pdfPreviewModal) pdfPreviewModal.classList.add('hidden');
+      if (pdfPreviewPages) pdfPreviewPages.innerHTML = '';
+      pendingPdfBlob = null;
+      pendingPdfFile = null;
+    }
+
+    if (pdfPreviewCloseBtn) pdfPreviewCloseBtn.addEventListener('click', closePdfPreview);
+    if (pdfPreviewModal) {
+      pdfPreviewModal.addEventListener('click', (e) => {
+        if (e.target === pdfPreviewModal) closePdfPreview();
+      });
+    }
+
+    if (pdfDownloadBtn) {
+      pdfDownloadBtn.addEventListener('click', () => {
+        if (!pendingPdfBlob) return;
+        const url = URL.createObjectURL(pendingPdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'MathMate-Solution.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast(t('PDF downloaded!', 'PDF डाउनलोड हो गया!'));
+      });
+    }
+
+    if (pdfShareBtn) {
+      pdfShareBtn.addEventListener('click', async () => {
+        if (!pendingPdfFile) return;
+        try {
+          await navigator.share({
+            files: [pendingPdfFile],
+            title: 'MathMate Solution'
+          });
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            showToast(t('Share failed, use Download PDF', 'Share नहीं हो सका, Download PDF दबाएं'));
+          }
+        }
+      });
+    }
+
+    document.getElementById('printSolBtn').addEventListener('click', () => {
       const q = (document.getElementById('scanQuestionInput')?.value || '').trim();
       const ans = (document.getElementById('scanAnswerBox')?.innerText || '').trim();
       const steps = Array.from(document.querySelectorAll('#scanStepsList li'))
@@ -4952,31 +5034,43 @@ window.__MathMateEdgeAI = { hasWebGpu, getEdgeStatus, loadEdgeModel, solveWithEd
       }
 
       try {
-        showToast(t('Generating PDF...', 'PDF तैयार हो रहा है...'));
         const canvases = renderSolutionToCanvases(q, ans, steps);
-        const pdfBlob = buildPdfFromJpegCanvases(canvases);
-        const fileName = 'MathMate-Solution.pdf';
-        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+        pendingPdfBlob = buildPdfFromJpegCanvases(canvases);
+        pendingPdfFile = new File([pendingPdfBlob], 'MathMate-Solution.pdf', { type: 'application/pdf' });
 
-        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-          await navigator.share({
-            files: [pdfFile],
-            title: 'MathMate Solution'
+        if (pdfPreviewModal && pdfPreviewPages) {
+          pdfPreviewPages.innerHTML = '';
+          canvases.forEach((cvs, idx) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'space-y-1.5';
+            const badge = document.createElement('div');
+            badge.className = 'text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-center';
+            badge.textContent = t(`Page ${idx + 1} of ${canvases.length}`, `पेज ${idx + 1} / ${canvases.length}`);
+            cvs.className = 'w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-md bg-white block';
+            wrap.appendChild(badge);
+            wrap.appendChild(cvs);
+            pdfPreviewPages.appendChild(wrap);
           });
-          return;
-        }
 
-        const url = URL.createObjectURL(pdfBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        showToast(t('PDF downloaded!', 'PDF डाउनलोड हो गया!'));
+          if (pdfPreviewTitle) pdfPreviewTitle.textContent = t('📄 PDF Preview', '📄 PDF प्रीव्यू');
+          if (pdfPreviewSubtitle) pdfPreviewSubtitle.textContent = t('Check before downloading • MathMate-Solution.pdf', 'डाउनलोड करने से पहले जांच लें • MathMate-Solution.pdf');
+          if (pdfDownloadBtn) pdfDownloadBtn.textContent = t('⬇️ Download PDF', '⬇️ PDF डाउनलोड करें');
+          if (pdfShareBtn) pdfShareBtn.textContent = t('📤 Share', '📤 शेयर करें');
+
+          const canShare = !!(navigator.canShare && navigator.canShare({ files: [pendingPdfFile] }));
+          if (pdfShareBtn && pdfDownloadBtn) {
+            if (canShare) {
+              pdfShareBtn.classList.remove('hidden');
+              pdfDownloadBtn.classList.remove('col-span-2');
+            } else {
+              pdfShareBtn.classList.add('hidden');
+              pdfDownloadBtn.classList.add('col-span-2');
+            }
+          }
+
+          pdfPreviewModal.classList.remove('hidden');
+        }
       } catch (err) {
-        if (err && err.name === 'AbortError') return;
         try { window.print(); } catch (e) {}
       }
     });
