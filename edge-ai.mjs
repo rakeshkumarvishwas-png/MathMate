@@ -1,10 +1,11 @@
-// MathMate v25 Offline On-Device AI Engine (Google AI Edge LiteRT-LM Web API)
+// MathMate v27 Offline On-Device AI Engine (Google AI Edge LiteRT-LM Web API)
 const LITERT_CDN = 'https://cdn.jsdelivr.net/npm/@litert-lm/core/+esm';
 
 const edgeState = {
   lib: null,
   engine: null,
   conversation: null,
+  convConfig: null,
   loading: false,
   generating: false,
   modelLabel: ''
@@ -51,7 +52,7 @@ export async function loadEdgeModel(source, label = 'Local Model', systemPrompt 
       'Do NOT use LaTeX, $, or markdown asterisks. Use plain symbols like √, π, ×, ÷, ², ³. ' +
       'Start the first line with "Answer: ..." followed by numbered steps.'
     );
-    const conversation = await engine.createConversation({
+    const convConfig = {
       preface: {
         messages: [{ role: 'system', content: sysText }]
       },
@@ -64,8 +65,10 @@ export async function loadEdgeModel(source, label = 'Local Model', systemPrompt 
           k: 30
         }
       }
-    });
+    };
+    const conversation = await engine.createConversation(convConfig);
     edgeState.engine = engine;
+    edgeState.convConfig = convConfig;
     edgeState.conversation = conversation;
     edgeState.modelLabel = label;
     return getEdgeStatus();
@@ -75,7 +78,7 @@ export async function loadEdgeModel(source, label = 'Local Model', systemPrompt 
 }
 
 export async function solveWithEdgeStream(prompt, onChunk) {
-  if (!edgeState.conversation) {
+  if (!edgeState.engine) {
     throw new Error('Offline AI model is not loaded yet.');
   }
   if (edgeState.generating) {
@@ -84,6 +87,12 @@ export async function solveWithEdgeStream(prompt, onChunk) {
   edgeState.generating = true;
   let fullText = '';
   try {
+    // Fresh conversation per question prevents 2048-token context window overflow
+    if (edgeState.conversation) {
+      try { await edgeState.conversation.delete?.(); } catch (e) {}
+      edgeState.conversation = null;
+    }
+    edgeState.conversation = await edgeState.engine.createConversation(edgeState.convConfig);
     const stream = edgeState.conversation.sendMessageStreaming(prompt);
     for await (const chunk of stream) {
       if (chunk && Array.isArray(chunk.content)) {
