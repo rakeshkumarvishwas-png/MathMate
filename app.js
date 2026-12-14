@@ -1774,7 +1774,7 @@
       const gUrl = 'https://www.google.com/search?q=' + encodeURIComponent(raw + ' math solution');
       ansBox.textContent = t('Complex / Word Problem Detected', 'जटिल / शब्द समस्या');
       stepsList.innerHTML = `
-        <li>${escapeHtml(t('Simplify the text into an equation (e.g. 2x + 5 = 15) above, OR tap "✨ AI Vision Solve".', 'ऊपर सवाल को समीकरण के रूप में लिखें, या "✨ AI Vision Solve" दबाएं।'))}</li>
+        <li>${escapeHtml(t('Simplify the text into an equation (e.g. 2x + 5 = 15) above, OR tap "🧠 Offline AI (LiteRT)" / "✨ AI Vision Solve".', 'ऊपर सवाल को समीकरण के रूप में लिखें, या "🧠 Offline AI (LiteRT)" / "✨ AI Vision Solve" दबाएं।'))}</li>
         <li><a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-bold text-sky-600 dark:text-sky-400 underline">🔍 ${escapeHtml(t('Search this question directly on Google →', 'इस सवाल को सीधे Google पर खोजें →'))}</a></li>
       `;
     }
@@ -1805,6 +1805,7 @@
 
       const ansBox = document.getElementById('scanAnswerBox');
       const stepsList = document.getElementById('scanStepsList');
+      setActiveSolveBtn('scanAiSolveBtn', t('⏳ Solving with AI Vision...', '⏳ AI Vision हल कर रहा है...'));
       ansBox.textContent = t('Solving with AI Vision...', 'AI Vision से हल हो रहा है...');
       stepsList.innerHTML = `<li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Analyzing image and generating step-by-step explanation...', 'इमेज का विश्लेषण और स्टेप-बाय-स्टेप हल तैयार हो रहा है...'))}</li>`;
 
@@ -1930,6 +1931,7 @@
             return;
           }
         }
+        setActiveSolveBtn('scanAiSolveBtn');
         ansBox.textContent = t('AI Network Blocked / Unavailable', 'AI नेटवर्क उपलब्ध नहीं है');
         stepsList.innerHTML = `<li class="list-none text-rose-500">${escapeHtml((lastError && lastError.message) || 'Failed to fetch')}</li><li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Tip: On Android, opening HTML via content:// blocks internet APIs. Use the blue "Solve Step-by-Step" button for equations, or open via Chrome/local server.', 'सुझाव: Android में content:// से खोलने पर इंटरनेट API ब्लॉक हो सकती है। समीकरण के लिए नीला "Solve Step-by-Step" बटन दबाएं।'))}</li>`;
         return;
@@ -1966,6 +1968,7 @@
         .map((l) => `<li>${formatMathHtml(l)}</li>`)
         .join('');
       addHistory(questionText || 'Photo/PDF Question', ansBox.textContent);
+      setActiveSolveBtn('scanAiSolveBtn');
     }
 
     function solveAllBatch(questions) {
@@ -2004,6 +2007,7 @@
     });
 
     document.getElementById('scanSolveBtn').addEventListener('click', () => {
+      setActiveSolveBtn('scanSolveBtn');
       solveScannedQuestion(true);
       if (window.innerWidth < 1024) {
         const sc = document.getElementById('scanSolutionCard');
@@ -2011,6 +2015,172 @@
       }
     });
     document.getElementById('scanAiSolveBtn').addEventListener('click', solveWithAiVision);
+
+    // ==================== v24 BUTTON FEEDBACK & OFFLINE ON-DEVICE AI (LiteRT-LM) ====================
+    function setActiveSolveBtn(activeId, busyText = '') {
+      const ids = ['scanSolveBtn', 'scanOfflineAiBtn', 'scanAiSolveBtn'];
+      ids.forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+        btn.classList.remove('solve-btn-selected', 'solve-btn-dim', 'solve-btn-busy');
+        btn.disabled = false;
+        if (id === activeId) {
+          btn.classList.add('solve-btn-selected');
+          if (busyText) {
+            btn.classList.add('solve-btn-busy');
+            btn.disabled = true;
+            btn.innerHTML = busyText;
+          } else {
+            btn.innerHTML = '✓ ' + btn.dataset.origHtml;
+          }
+        } else {
+          btn.classList.add('solve-btn-dim');
+          btn.innerHTML = btn.dataset.origHtml;
+        }
+      });
+    }
+
+    let edgeModPromise = null;
+    function getEdgeMod() {
+      if (window.__MathMateEdgeAI) return Promise.resolve(window.__MathMateEdgeAI);
+      if (!edgeModPromise) edgeModPromise = import('./edge-ai.mjs');
+      return edgeModPromise;
+    }
+
+    function updateEdgeBadge(text, active = false) {
+      const badge = document.getElementById('edgeAiStatusBadge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = active
+        ? 'text-[10px] px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300 font-semibold'
+        : 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800';
+    }
+
+    function initEdgeHint() {
+      const hint = document.getElementById('edgeAiHintText');
+      if (!hint) return;
+      if (!('gpu' in navigator)) {
+        updateEdgeBadge('WebGPU Off');
+        hint.textContent = t(
+          'WebGPU not detected on this browser. Use latest Chrome/Edge, or use "Solve Step-by-Step" offline.',
+          'इस ब्राउज़र में WebGPU उपलब्ध नहीं है। लेटेस्ट Chrome/Edge उपयोग करें या "Solve Step-by-Step" चलाएं।'
+        );
+      } else {
+        updateEdgeBadge('WebGPU Ready');
+        hint.textContent = t(
+          'WebGPU ready! Pick a local .litertlm model file or load Gemma 4 E2B.',
+          'WebGPU तैयार है! लोकल .litertlm मॉडल चुनें या Gemma 4 E2B लोड करें।'
+        );
+      }
+    }
+    initEdgeHint();
+
+    const edgeFileInput = document.getElementById('edgeModelFileInput');
+    if (edgeFileInput) {
+      edgeFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        updateEdgeBadge('Loading...');
+        showToast(t('Loading local model into WebGPU...', 'लोकल मॉडल लोड हो रहा है...'));
+        try {
+          const mod = await getEdgeMod();
+          await mod.loadEdgeModel(file, file.name);
+          updateEdgeBadge('Ready: ' + file.name.slice(0, 18), true);
+          showToast(t('Offline AI Ready!', 'ऑफलाइन AI तैयार है!'));
+        } catch (err) {
+          updateEdgeBadge('Load Failed');
+          showToast(err.message || 'Model load failed');
+        }
+      });
+    }
+
+    const edgeLoadHfBtn = document.getElementById('edgeLoadHfBtn');
+    if (edgeLoadHfBtn) {
+      edgeLoadHfBtn.addEventListener('click', async () => {
+        updateEdgeBadge('Downloading...');
+        showToast(t('Loading Gemma 4 E2B via LiteRT-LM...', 'Gemma 4 E2B लोड हो रहा है...'));
+        try {
+          const mod = await getEdgeMod();
+          await mod.loadEdgeModel('hf://litert-community/gemma-4-E2B-it-litert-lm', 'Gemma 4 E2B');
+          updateEdgeBadge('Ready: Gemma 4 E2B', true);
+          showToast(t('Offline AI Ready!', 'ऑफलाइन AI तैयार है!'));
+        } catch (err) {
+          updateEdgeBadge('Load Failed');
+          showToast(err.message || 'Failed to load model');
+        }
+      });
+    }
+
+    const edgeUnloadBtn = document.getElementById('edgeUnloadBtn');
+    if (edgeUnloadBtn) {
+      edgeUnloadBtn.addEventListener('click', async () => {
+        try {
+          const mod = await getEdgeMod();
+          await mod.unloadEdgeModel();
+          updateEdgeBadge(('gpu' in navigator) ? 'WebGPU Ready' : 'WebGPU Off');
+          showToast(t('Offline AI memory freed.', 'ऑफलाइन AI मेमोरी खाली कर दी गई।'));
+        } catch (err) {}
+      });
+    }
+
+    async function solveWithOfflineEdgeAi() {
+      const questionText = scanQuestionInput.value.trim();
+      if (!questionText) {
+        showToast(t('Type or scan a math question first', 'पहले कोई गणित का सवाल लिखें या स्कैन करें'));
+        return;
+      }
+      const mod = await getEdgeMod();
+      const st = mod.getEdgeStatus();
+      if (st.generating) {
+        showToast(t('Already solving, please wait...', 'हल हो रहा है, कृपया प्रतीक्षा करें...'));
+        return;
+      }
+      if (!st.loaded) {
+        const det = document.getElementById('offlineAiDetails');
+        if (det) {
+          det.open = true;
+          det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast(t('Load a .litertlm model below first (1-time)', 'पहले नीचे .litertlm मॉडल लोड करें'));
+        return;
+      }
+      setActiveSolveBtn('scanOfflineAiBtn', t('⏳ Offline AI Solving...', '⏳ ऑफलाइन AI हल कर रहा है...'));
+      const ansBox = document.getElementById('scanAnswerBox');
+      const stepsList = document.getElementById('scanStepsList');
+      ansBox.textContent = t('Thinking offline...', 'ऑफलाइन हल हो रहा है...');
+      stepsList.innerHTML = `<li class="list-none text-[var(--text-muted)]">${escapeHtml(t('Generating step-by-step solution on your phone...', 'आपके फोन पर स्टेप-बाय-स्टेप हल तैयार हो रहा है...'))}</li>`;
+      const langNote = state.lang === 'hi'
+        ? 'Explain in Hindi (Devanagari).'
+        : state.lang === 'en'
+        ? 'Explain in English.'
+        : 'Explain in simple English + Hindi.';
+      const prompt = `Solve step by step. ${langNote} Question: ${questionText}`;
+      try {
+        const full = await mod.solveWithEdgeStream(prompt, (partial) => {
+          const lines = partial.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          ansBox.textContent = lines[0] || t('Solving...', 'हल हो रहा है...');
+          stepsList.innerHTML = lines.slice(1).map((l) => `<li>${escapeHtml(l.replace(/^\d+\.\s*/, ''))}</li>`).join('');
+        });
+        if (full && full.trim()) {
+          const finalLines = full.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          ansBox.innerHTML = formatMathHtml(finalLines[0] || t('Offline AI Solution', 'ऑफलाइन AI हल'));
+          stepsList.innerHTML = finalLines.slice(1).map((l) => `<li>${formatMathHtml(l.replace(/^\d+\.\s*/, ''))}</li>`).join('');
+          addHistory(questionText, ansBox.textContent);
+        }
+      } catch (err) {
+        ansBox.textContent = t('Offline AI Error', 'ऑफलाइन AI त्रुटि');
+        stepsList.innerHTML = `<li class="list-none text-rose-500">${escapeHtml(err.message || 'Inference error')}</li>`;
+      } finally {
+        setActiveSolveBtn('scanOfflineAiBtn');
+      }
+    }
+
+    const offlineAiBtn = document.getElementById('scanOfflineAiBtn');
+    if (offlineAiBtn) {
+      offlineAiBtn.addEventListener('click', solveWithOfflineEdgeAi);
+    }
+
 
     // ==================== CALCULATOR LOGIC ====================
     const calcInput = document.getElementById('calcInput');

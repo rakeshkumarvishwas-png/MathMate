@@ -2,12 +2,13 @@
 // App files: network-first (always the latest version online, cache when offline).
 // CDN libraries (Tailwind, Tesseract, PDF.js, fonts): cache-first, so they work offline after first load.
 // Bump CACHE when releasing a new version.
-const CACHE = 'mathmate-v23-cache-1';
+const CACHE = 'mathmate-v24-cache-1';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './edge-ai.mjs',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -19,7 +20,8 @@ const CDN_HOSTS = [
   'cdnjs.cloudflare.com',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
-  'tessdata.projectnaptha.com'
+  'tessdata.projectnaptha.com',
+  'unpkg.com'
 ];
 
 self.addEventListener('install', (e) => {
