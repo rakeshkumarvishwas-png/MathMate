@@ -454,29 +454,69 @@
         const img = new Image();
         img.onload = () => {
           try {
-            const scale = img.width < 1100 ? Math.min(2, 1100 / img.width) : 1;
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * scale);
-            c.height = Math.round(img.height * scale);
-            const ctx = c.getContext('2d');
-            ctx.drawImage(img, 0, 0, c.width, c.height);
-            const imgData = ctx.getImageData(0, 0, c.width, c.height);
+            const targetMinW = 1400;
+            const scale = img.width < targetMinW ? Math.min(2.5, targetMinW / img.width) : (img.width > 2400 ? 2400 / img.width : 1);
+            const iw = Math.round(img.width * scale);
+            const ih = Math.round(img.height * scale);
+            const pad = 24;
+
+            const work = document.createElement('canvas');
+            work.width = iw;
+            work.height = ih;
+            const wctx = work.getContext('2d');
+            wctx.drawImage(img, 0, 0, iw, ih);
+            const imgData = wctx.getImageData(0, 0, iw, ih);
             const d = imgData.data;
-            let sumL = 0;
-            const lum = new Uint8Array(c.width * c.height);
-            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-              const l = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-              lum[p] = l;
-              sumL += l;
+
+            const lum = new Uint8Array(iw * ih);
+            const integral = new Int32Array((iw + 1) * (ih + 1));
+            const stride = iw + 1;
+            for (let y = 0; y < ih; y++) {
+              let rowSum = 0;
+              for (let x = 0; x < iw; x++) {
+                const p = y * iw + x;
+                const i = p * 4;
+                const l = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                lum[p] = l;
+                rowSum += l;
+                integral[(y + 1) * stride + (x + 1)] = integral[y * stride + (x + 1)] + rowSum;
+              }
             }
-            const thresh = (sumL / lum.length) * 0.84;
-            for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-              const v = lum[p] < thresh ? 0 : 255;
-              d[i] = d[i + 1] = d[i + 2] = v;
-              d[i + 3] = 255;
+
+            // Local adaptive thresholding (31x31 window) removes shadows & faint paper watermarks
+            const r = 15;
+            for (let y = 0; y < ih; y++) {
+              const y1 = Math.max(0, y - r);
+              const y2 = Math.min(ih - 1, y + r);
+              for (let x = 0; x < iw; x++) {
+                const x1 = Math.max(0, x - r);
+                const x2 = Math.min(iw - 1, x + r);
+                const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+                const sum = integral[(y2 + 1) * stride + (x2 + 1)]
+                          - integral[y1 * stride + (x2 + 1)]
+                          - integral[(y2 + 1) * stride + x1]
+                          + integral[y1 * stride + x1];
+                const localMean = sum / area;
+                const p = y * iw + x;
+                const i = p * 4;
+                const isInk = lum[p] < localMean * 0.87 && lum[p] < 205;
+                const v = isInk ? 0 : 255;
+                d[i] = d[i + 1] = d[i + 2] = v;
+                d[i + 3] = 255;
+              }
             }
-            ctx.putImageData(imgData, 0, 0);
-            resolve({ dataUrl: c.toDataURL('image/png'), canvas: c, lum, width: c.width, height: c.height });
+            wctx.putImageData(imgData, 0, 0);
+
+            // Add 24px crisp white border so edge characters are never clipped by Tesseract
+            const c = document.createElement('canvas');
+            c.width = iw + pad * 2;
+            c.height = ih + pad * 2;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(work, pad, pad);
+
+            resolve({ dataUrl: c.toDataURL('image/png'), canvas: c, lum, width: iw, height: ih });
           } catch (e) {
             resolve({ dataUrl, canvas: null });
           }
@@ -487,13 +527,13 @@
     }
 
     function splitTwoColumnsIfNeeded(prep) {
-      if (!prep || !prep.canvas || !prep.lum || prep.width < 700 || prep.height < 400) {
+      if (!prep || !prep.canvas || !prep.lum || prep.width < 900 || prep.height < 900) {
         return [prep.dataUrl];
       }
       const { width: w, height: h, lum, canvas } = prep;
-      // Check middle 44%..56% vertical band for a clean whitespace gutter
-      const xStart = Math.floor(w * 0.44), xEnd = Math.floor(w * 0.56);
-      const yStart = Math.floor(h * 0.22), yEnd = Math.floor(h * 0.85);
+      // Only split tall full-page worksheets with a strict continuous vertical blank gutter
+      const xStart = Math.floor(w * 0.45), xEnd = Math.floor(w * 0.55);
+      const yStart = Math.floor(h * 0.10), yEnd = Math.floor(h * 0.90);
       let bestX = -1, minDark = Infinity;
       for (let x = xStart; x <= xEnd; x++) {
         let dark = 0;
@@ -502,15 +542,18 @@
         }
         if (dark < minDark) { minDark = dark; bestX = x; }
       }
-      const maxDarkAllowed = ((yEnd - yStart) / 2) * 0.015;
+      const maxDarkAllowed = ((yEnd - yStart) / 2) * 0.002;
       if (bestX > 0 && minDark <= maxDarkAllowed) {
         const makeSlice = (sx, sw) => {
           const sc = document.createElement('canvas');
-          sc.width = sw; sc.height = h;
-          sc.getContext('2d').drawImage(canvas, sx, 0, sw, h, 0, 0, sw, h);
+          sc.width = sw + 48; sc.height = canvas.height;
+          const sctx = sc.getContext('2d');
+          sctx.fillStyle = '#ffffff';
+          sctx.fillRect(0, 0, sc.width, sc.height);
+          sctx.drawImage(canvas, sx, 0, sw, canvas.height, 24, 0, sw, canvas.height);
           return sc.toDataURL('image/png');
         };
-        return [makeSlice(0, bestX), makeSlice(bestX, w - bestX)];
+        return [makeSlice(0, bestX + 24), makeSlice(bestX + 24, canvas.width - (bestX + 24))];
       }
       return [prep.dataUrl];
     }
@@ -520,19 +563,21 @@
         .replace(/[“”„]/g, '"')
         .replace(/[‘’]/g, "'")
         .replace(/\(\s*\|\s*\)/g, '(r)')
-        .replace(/\s+\|\s+/g, ' ')
+        .replace(/[ 	]+\|[ 	]+/g, ' ')
         .replace(/[—–]/g, '-')
         .replace(/([a-zA-Z])\s*2\s*([+\-=])/g, '$1^2 $2')
-        .replace(/\bSin\b/g, 'sin').replace(/\bCos\b/g, 'cos').replace(/\bTan\b/g, 'tan')
-        .replace(/\s{2,}/g, ' ')
+        .replace(/Sin/g, 'sin').replace(/Cos/g, 'cos').replace(/Tan/g, 'tan')
+        .replace(/[ 	]{2,}/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
         .trim();
     }
 
-    async function runOcrOnSource(source) {
+    async function runOcrOnSource(source, opts = {}) {
       if (typeof Tesseract === 'undefined') {
         showToast('OCR library loading or offline — type question manually');
         return;
       }
+      const isCropped = !!opts.isCropped;
       const ocrLang = state.lang === 'en' ? 'eng' : state.lang === 'hi' ? 'hin' : 'hin+eng';
       ocrProgressWrap.classList.remove('hidden');
       ocrStatusText.textContent = state.lang === 'en' ? 'Scanning English text...' : 'हिन्दी + English स्कैन हो रहा है...';
@@ -542,11 +587,12 @@
         let slices = [source];
         if (typeof source === 'string' && source.startsWith('data:image')) {
           const prep = await preprocessImageForOcr(source);
-          slices = splitTwoColumnsIfNeeded(prep);
+          slices = isCropped ? [prep.dataUrl] : splitTwoColumnsIfNeeded(prep);
         }
         let combinedText = '';
         for (let idx = 0; idx < slices.length; idx++) {
-          const res = await Tesseract.recognize(slices[idx], ocrLang, {
+          const tessOpts = {
+            preserve_interword_spaces: '1',
             logger: (m) => {
               if (m.status === 'recognizing text' && typeof m.progress === 'number') {
                 const overall = Math.round(((idx + m.progress) / slices.length) * 100);
@@ -554,17 +600,27 @@
                 ocrProgressBar.style.width = overall + '%';
               }
             }
-          });
+          };
+          if (isCropped) tessOpts.tessedit_pageseg_mode = '6';
+          const res = await Tesseract.recognize(slices[idx], ocrLang, tessOpts);
           combinedText += '\n' + ((res && res.data && res.data.text) ? res.data.text : '');
         }
         const rawText = cleanMixedOcrText(combinedText);
+        const flatText = rawText.replace(/\n+/g, ' ').replace(/[ 	]{2,}/g, ' ').trim();
+        const wordCount = flatText ? flatText.split(/\s+/).length : 0;
         const candidates = extractMathCandidates(rawText);
-        if (candidates.length > 0) {
+
+        // For cropped single questions or word problems, preserve the full exact scanned text!
+        if (isCropped && flatText) {
+          scanQuestionInput.value = flatText;
+          renderCandidates(candidates.length > 1 ? candidates : []);
+          solveScannedQuestion(false);
+        } else if (candidates.length > 1 || (candidates.length === 1 && wordCount <= 8)) {
           scanQuestionInput.value = candidates[0];
           renderCandidates(candidates);
           solveScannedQuestion(true);
-        } else if (rawText) {
-          scanQuestionInput.value = rawText.replace(/\n+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+        } else if (flatText) {
+          scanQuestionInput.value = flatText;
           renderCandidates([]);
           solveScannedQuestion(false);
         } else {
@@ -4013,6 +4069,16 @@
     let cropRect = null; // { x, y, w, h } in canvas CSS/internal coords
     let cropDragStart = null;
 
+    let cropDragMode = null; // 'new' | 'move' | 'tl' | 'tr' | 'bl' | 'br'
+    let cropOrigRect = null;
+
+    function normCropRect(r) {
+      if (!r) return null;
+      const rx = r.w >= 0 ? r.x : r.x + r.w;
+      const ry = r.h >= 0 ? r.y : r.y + r.h;
+      return { x: rx, y: ry, w: Math.abs(r.w), h: Math.abs(r.h) };
+    }
+
     function drawCropCanvas() {
       if (!cropImgObj || !cropCanvas) return;
       const ctx = cropCanvas.getContext('2d');
@@ -4020,23 +4086,42 @@
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(cropImgObj, 0, 0, w, h);
 
-      if (cropRect && Math.abs(cropRect.w) > 8 && Math.abs(cropRect.h) > 8) {
-        const rx = cropRect.w >= 0 ? cropRect.x : cropRect.x + cropRect.w;
-        const ry = cropRect.h >= 0 ? cropRect.y : cropRect.y + cropRect.h;
-        const rw = Math.abs(cropRect.w);
-        const rh = Math.abs(cropRect.h);
+      const nr = normCropRect(cropRect);
+      if (nr && nr.w > 8 && nr.h > 8) {
+        const { x: rx, y: ry, w: rw, h: rh } = nr;
 
-        // Dim outside crop box
         ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
         ctx.fillRect(0, 0, w, ry);
         ctx.fillRect(0, ry + rh, w, h - (ry + rh));
         ctx.fillRect(0, ry, rx, rh);
         ctx.fillRect(rx + rw, ry, w - (rx + rw), rh);
 
-        // Bright selection border
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 2.5;
         ctx.strokeRect(rx, ry, rw, rh);
+
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
+        ctx.moveTo(rx + (2 * rw) / 3, ry); ctx.lineTo(rx + (2 * rw) / 3, ry + rh);
+        ctx.moveTo(rx, ry + rh / 3); ctx.lineTo(rx + rw, ry + rh / 3);
+        ctx.moveTo(rx, ry + (2 * rh) / 3); ctx.lineTo(rx + rw, ry + (2 * rh) / 3);
+        ctx.stroke();
+
+        const corners = [
+          [rx, ry], [rx + rw, ry],
+          [rx, ry + rh], [rx + rw, ry + rh]
+        ];
+        corners.forEach(([cx, cy]) => {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
       }
     }
 
@@ -4050,12 +4135,11 @@
         const scale = Math.min(maxW / img.width, maxH / img.height, 1);
         cropCanvas.width = Math.max(200, Math.round(img.width * scale));
         cropCanvas.height = Math.max(140, Math.round(img.height * scale));
-        // Default initial selection box in center (70% width, 45% height)
         cropRect = {
-          x: Math.round(cropCanvas.width * 0.1),
-          y: Math.round(cropCanvas.height * 0.25),
-          w: Math.round(cropCanvas.width * 0.8),
-          h: Math.round(cropCanvas.height * 0.45)
+          x: Math.round(cropCanvas.width * 0.08),
+          y: Math.round(cropCanvas.height * 0.22),
+          w: Math.round(cropCanvas.width * 0.84),
+          h: Math.round(cropCanvas.height * 0.56)
         };
         cropModal.classList.remove('hidden');
         drawCropCanvas();
@@ -4077,17 +4161,64 @@
       cropCanvas.setPointerCapture(e.pointerId);
       const pos = getCropPointerPos(e);
       cropDragStart = pos;
-      cropRect = { x: pos.x, y: pos.y, w: 0, h: 0 };
+      const nr = normCropRect(cropRect);
+      const hitR = 24;
+      cropDragMode = 'new';
+      if (nr && nr.w > 20 && nr.h > 20) {
+        const dist = (ax, ay) => Math.hypot(pos.x - ax, pos.y - ay);
+        if (dist(nr.x, nr.y) <= hitR) cropDragMode = 'tl';
+        else if (dist(nr.x + nr.w, nr.y) <= hitR) cropDragMode = 'tr';
+        else if (dist(nr.x, nr.y + nr.h) <= hitR) cropDragMode = 'bl';
+        else if (dist(nr.x + nr.w, nr.y + nr.h) <= hitR) cropDragMode = 'br';
+        else if (pos.x >= nr.x && pos.x <= nr.x + nr.w && pos.y >= nr.y && pos.y <= nr.y + nr.h) {
+          cropDragMode = 'move';
+        }
+        cropOrigRect = { ...nr };
+      }
+      if (cropDragMode === 'new') {
+        cropRect = { x: pos.x, y: pos.y, w: 0, h: 0 };
+      }
       drawCropCanvas();
     });
     cropCanvas.addEventListener('pointermove', (e) => {
-      if (!cropDragStart) return;
+      if (!cropDragStart || !cropDragMode) return;
       const pos = getCropPointerPos(e);
-      cropRect = { x: cropDragStart.x, y: cropDragStart.y, w: pos.x - cropDragStart.x, h: pos.y - cropDragStart.y };
+      const cw = cropCanvas.width, ch = cropCanvas.height;
+      const minS = 24;
+      if (cropDragMode === 'new') {
+        cropRect = { x: cropDragStart.x, y: cropDragStart.y, w: pos.x - cropDragStart.x, h: pos.y - cropDragStart.y };
+      } else if (cropDragMode === 'move' && cropOrigRect) {
+        const dx = pos.x - cropDragStart.x;
+        const dy = pos.y - cropDragStart.y;
+        cropRect = {
+          x: Math.max(0, Math.min(cw - cropOrigRect.w, cropOrigRect.x + dx)),
+          y: Math.max(0, Math.min(ch - cropOrigRect.h, cropOrigRect.y + dy)),
+          w: cropOrigRect.w,
+          h: cropOrigRect.h
+        };
+      } else if (cropOrigRect) {
+        let { x, y, w, h } = cropOrigRect;
+        const r = x + w, b = y + h;
+        if (cropDragMode === 'tl') {
+          const nx = Math.min(pos.x, r - minS);
+          const ny = Math.min(pos.y, b - minS);
+          cropRect = { x: nx, y: ny, w: r - nx, h: b - ny };
+        } else if (cropDragMode === 'tr') {
+          const nw = Math.max(minS, pos.x - x);
+          const ny = Math.min(pos.y, b - minS);
+          cropRect = { x, y: ny, w: nw, h: b - ny };
+        } else if (cropDragMode === 'bl') {
+          const nx = Math.min(pos.x, r - minS);
+          const nh = Math.max(minS, pos.y - y);
+          cropRect = { x: nx, y, w: r - nx, h: nh };
+        } else if (cropDragMode === 'br') {
+          cropRect = { x, y, w: Math.max(minS, pos.x - x), h: Math.max(minS, pos.y - y) };
+        }
+      }
       drawCropCanvas();
     });
-    cropCanvas.addEventListener('pointerup', () => { cropDragStart = null; });
-    cropCanvas.addEventListener('pointercancel', () => { cropDragStart = null; });
+    cropCanvas.addEventListener('pointerup', () => { cropDragStart = null; cropDragMode = null; cropOrigRect = null; });
+    cropCanvas.addEventListener('pointercancel', () => { cropDragStart = null; cropDragMode = null; cropOrigRect = null; });
 
     document.getElementById('saveCroppedBtn').addEventListener('click', () => {
       if (!state.currentImageDataUrl) {
@@ -4150,7 +4281,7 @@
       scanPreviewImg.classList.remove('hidden');
       pdfPreviewCanvas.classList.add('hidden');
       cropModal.classList.add('hidden');
-      runOcrOnSource(croppedUrl);
+      runOcrOnSource(croppedUrl, { isCropped: true });
     });
 
     document.getElementById('googleSearchBtn').addEventListener('click', () => {

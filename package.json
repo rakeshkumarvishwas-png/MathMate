@@ -1,8 +1,8 @@
 {
   "name": "mathmate",
-  "version": "30.0.0",
+  "version": "31.0.0",
   "private": true,
-  "description": "MathMate v30 Android APK & PWA build",
+  "description": "MathMate v31 Android APK & PWA build",
   "scripts": {
     "prepare-www": "node scripts/prepare-www.js",
     "cap:sync": "npm run prepare-www && npx cap sync android"
